@@ -6,8 +6,8 @@ model, model-checks it, and prints any counterexample with Go `file:line`.
 
 ## Scope
 
-hformal currently verifies Go **TUI navigation** only. It does not analyze
-arbitrary concurrent Go code, goroutine/channel protocols, Kubernetes
+hformal currently verifies the **Harvester installer TUI** only. It does not
+analyze arbitrary concurrent Go code, goroutine/channel protocols, Kubernetes
 reconcilers, or CR lifecycle semantics.
 
 ## Run
@@ -21,7 +21,7 @@ or `make check COMPONENT=installer SRC=~/harvester/harvester` (build + check),
 or `go install ./cmd/hformal` and run `hformal check ...` from anywhere.
 
 ```
-hformal analyze <spec-dir> [--src <source-root>]   # writes flow.json + Transitions.tla
+hformal analyze <spec-dir> [--src <source-root>]   # writes flow.json + TUI.tla
 hformal check   <spec-dir> [--src <source-root>]   # analyze, then TLC
 ```
 
@@ -41,12 +41,12 @@ Needs Go and Java. TLC jar: `$TLA2TOOLS`, default `~/hack-tla+/tla2tools.jar`.
 The implementation is intentionally TUI-specific:
 
 ```text
-internal/tui/analyzer → internal/tui/model → internal/tui/tla → internal/tui/tlc
+internal/installer/analyzer → internal/installer/model → internal/installer/tla → internal/installer/tlc
 ```
 
-- `analyzer` extracts panel navigation from Go TUI source.
-- `model` holds the extracted panel-flow graph.
-- `tla` renders that graph as `Transitions.tla`.
+- `analyzer` extracts Harvester installer panel navigation from Go source.
+- `model` holds the extracted installer panel-flow graph.
+- `tla` renders that graph as `TUI.tla`.
 - `tlc` runs TLC and maps its actions back to Go call sites.
 
 1. Parse every non-test `.go` file. Start from `--entry`; its `initPanel = X`
@@ -73,7 +73,7 @@ internal/tui/analyzer → internal/tui/model → internal/tui/tla → internal/t
 | `hformal.json` | hand-written: source dir, entry, nav, fixed idents |
 | `MC.cfg` | TLC config |
 | `flow.json` | generated |
-| `Transitions.tla` | generated, DO NOT EDIT |
+| `TUI.tla` | generated, DO NOT EDIT |
 
 Installer properties: `TypeInvariant`, `JoinNeverCreateOnly`,
 `EventuallyInstall`, and no deadlock (TLC default).
