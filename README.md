@@ -1,14 +1,15 @@
 # hformal
 
-Harvester installer TUI source → TLA+ → TLC. hformal statically extracts
-panel navigation with `go/parser` and `go/ast` (the TUI is never run), generates
-a TLA+ model, model-checks it, and prints any counterexample with Go `file:line`.
+Go AST → TLA+ → TLC. hformal automates TLA+ model generation by statically
+parsing Go source with `go/parser` and `go/ast`, then model-checks the generated
+model and maps counterexamples back to Go `file:line` locations.
 
-## Scope
+## Current support
 
-hformal currently verifies the **Harvester installer TUI** only. It does not
-analyze arbitrary concurrent Go code, goroutine/channel protocols, Kubernetes
-reconcilers, or CR lifecycle semantics.
+The current AST frontend supports **Harvester installer TUI navigation**:
+it extracts panels, handlers, conditions, and `showNext` transitions. Generic
+concurrent Go code, goroutine/channel protocols, Kubernetes reconcilers, and
+CR lifecycle semantics need future frontends and are not supported yet.
 
 ## Repository layout
 
