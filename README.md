@@ -1,14 +1,32 @@
 # hformal
 
-Go TUI source → TLA+ → TLC. Statically extracts the Harvester installer's
-panel navigation (go/parser + go/ast; the TUI is never run), generates a TLA+
-model, model-checks it, and prints any counterexample with Go `file:line`.
+Harvester installer TUI source → TLA+ → TLC. hformal statically extracts
+panel navigation with `go/parser` and `go/ast` (the TUI is never run), generates
+a TLA+ model, model-checks it, and prints any counterexample with Go `file:line`.
 
 ## Scope
 
 hformal currently verifies the **Harvester installer TUI** only. It does not
 analyze arbitrary concurrent Go code, goroutine/channel protocols, Kubernetes
 reconcilers, or CR lifecycle semantics.
+
+## Repository layout
+
+```text
+cmd/hformal/             CLI: analyze and check commands
+internal/installer/      installer-specific analysis and TLC pipeline
+  analyzer/              Go AST → panel-flow graph
+  model/                 panel-flow data types
+  tla/                   panel-flow graph → TUI.tla
+  tlc/                   TLC runner and Go source-location reporting
+specs/installer/         installer configuration, properties, and generated model
+  hformal.json           analysis target configuration
+  Properties.tla         hand-written correctness rules
+  MC.cfg                 TLC configuration
+  TUI.tla                generated navigation model
+  flow.json              generated analysis data
+Makefile                  build, analyze, check, and test targets
+```
 
 ## Run
 
