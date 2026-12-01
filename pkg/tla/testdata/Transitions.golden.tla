@@ -19,67 +19,82 @@ Init == /\ CfgTypeOK
            \/ ((alreadyInstalled /\ config_Automatic) /\ panel = "installPanel")
 
 \* go: console.go:20  askCreatePanel -Enter-> askRolePanel
+G_1 == config_Install_Mode = "ModeJoin"
 E_1 ==
        /\ panel = "askCreatePanel"
-       /\ config_Install_Mode = "ModeJoin"
+       /\ G_1
        /\ panel' = "askRolePanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:38  askCreatePanel -Enter-> clusterNetworkPanel
+G_2 == ~(config_Install_Mode = "ModeJoin")
 E_2 ==
        /\ panel = "askCreatePanel"
-       /\ ~(config_Install_Mode = "ModeJoin")
+       /\ G_2
        /\ panel' = "clusterNetworkPanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:49  askRolePanel -Enter-> passwordPanel
+G_3 == TRUE
 E_3 ==
        /\ panel = "askRolePanel"
+       /\ G_3
        /\ panel' = "passwordPanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:52  askRolePanel -Esc-> askCreatePanel
+G_4 == TRUE
 E_4 ==
        /\ panel = "askRolePanel"
+       /\ G_4
        /\ panel' = "askCreatePanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:61  clusterNetworkPanel -Enter-> passwordPanel
+G_5 == TRUE
 E_5 ==
        /\ panel = "clusterNetworkPanel"
+       /\ G_5
        /\ panel' = "passwordPanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:65  clusterNetworkPanel -Esc-> askCreatePanel
+G_6 == TRUE
 E_6 ==
        /\ panel = "clusterNetworkPanel"
+       /\ G_6
        /\ panel' = "askCreatePanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:83  passwordPanel -Enter-> diskPanel
+G_7 == \E pw_eq_empty \in BOOLEAN : ~(pw_eq_empty)
 E_7 ==
        /\ panel = "passwordPanel"
-       /\ \E pw_eq_empty \in BOOLEAN : ~(pw_eq_empty)
+       /\ G_7
        /\ panel' = "diskPanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:88  passwordPanel -Esc-> askRolePanel
+G_8 == config_Install_Mode = "ModeJoin"
 E_8 ==
        /\ panel = "passwordPanel"
-       /\ config_Install_Mode = "ModeJoin"
+       /\ G_8
        /\ panel' = "askRolePanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:90  passwordPanel -Esc-> clusterNetworkPanel
+G_9 == ~(config_Install_Mode = "ModeJoin")
 E_9 ==
        /\ panel = "passwordPanel"
-       /\ ~(config_Install_Mode = "ModeJoin")
+       /\ G_9
        /\ panel' = "clusterNetworkPanel"
        /\ UNCHANGED cfgVars
 
 \* go: console.go:104  diskPanel -Enter-> installPanel
+G_10 == TRUE
 E_10 ==
        /\ panel = "diskPanel"
+       /\ G_10
        /\ panel' = "installPanel"
        /\ UNCHANGED cfgVars
 
@@ -95,16 +110,25 @@ Next ==
      \/ E_9
      \/ E_10
 
-Fairness ==
-     /\ SF_vars(E_1)
-     /\ SF_vars(E_2)
-     /\ SF_vars(E_3)
-     /\ SF_vars(E_4)
-     /\ SF_vars(E_5)
-     /\ SF_vars(E_6)
-     /\ SF_vars(E_7)
-     /\ SF_vars(E_8)
-     /\ SF_vars(E_9)
-     /\ SF_vars(E_10)
+\* Panels one step from p under the current config (inputs free).
+Succ(p) == CASE p = "askCreatePanel" -> (IF G_1 THEN {"askRolePanel"} ELSE {})
+                    \cup (IF G_2 THEN {"clusterNetworkPanel"} ELSE {})
+          [] p = "askRolePanel" -> (IF G_3 THEN {"passwordPanel"} ELSE {})
+                    \cup (IF G_4 THEN {"askCreatePanel"} ELSE {})
+          [] p = "clusterNetworkPanel" -> (IF G_5 THEN {"passwordPanel"} ELSE {})
+                    \cup (IF G_6 THEN {"askCreatePanel"} ELSE {})
+          [] p = "diskPanel" -> (IF G_10 THEN {"installPanel"} ELSE {})
+          [] p = "passwordPanel" -> (IF G_7 THEN {"diskPanel"} ELSE {})
+                    \cup (IF G_8 THEN {"askRolePanel"} ELSE {})
+                    \cup (IF G_9 THEN {"clusterNetworkPanel"} ELSE {})
+          [] OTHER -> {}
+
+\* Panels reachable from the focused panel under the current config.
+\* `Reachable \cap T # {}` as an invariant is AG EF T: the meaning of <>T
+\* under per-edge strong fairness, without TLC's exponential fairness cost.
+RECURSIVE Reach(_, _)
+Reach(S, seen) == LET N == UNION {Succ(p) : p \in S} \ seen
+                  IN IF N = {} THEN seen ELSE Reach(N, seen \cup N)
+Reachable == Reach({panel}, {panel})
 
 ====

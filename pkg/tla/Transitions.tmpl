@@ -18,18 +18,27 @@ Init == /\ CfgTypeOK
 {{- end}}
 {{range .Actions}}
 \* {{.Comment}}
+G_{{.ID}} == {{.Quant}}{{.Guard}}
 {{.Name}} ==
        /\ panel = "{{.From}}"
-{{- if .Guard}}
-       /\ {{.Quant}}{{.Guard}}
-{{- end}}
+       /\ G_{{.ID}}
        /\ {{.Target}}
        /\ UNCHANGED cfgVars
 {{end}}
 Next == {{if .Actions}}{{range .Actions}}
      \/ {{.Name}}{{end}}{{else}}FALSE{{end}}
 
-Fairness == {{if .Actions}}{{range .Actions}}
-     /\ SF_vars({{.Name}}){{end}}{{else}}TRUE{{end}}
+\* Panels one step from p under the current config (inputs free).
+Succ(p) == CASE {{range .Groups}}p = "{{.From}}" -> {{range $i, $t := .Terms}}{{if $i}}
+                    \cup {{end}}{{$t}}{{end}}
+          [] {{end}}OTHER -> {}
+
+\* Panels reachable from the focused panel under the current config.
+\* `Reachable \cap T # {}` as an invariant is AG EF T: the meaning of <>T
+\* under per-edge strong fairness, without TLC's exponential fairness cost.
+RECURSIVE Reach(_, _)
+Reach(S, seen) == LET N == UNION {Succ(p) : p \in S} \ seen
+                  IN IF N = {} THEN seen ELSE Reach(N, seen \cup N)
+Reachable == Reach({panel}, {panel})
 
 ====

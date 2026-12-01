@@ -1,0 +1,127 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/harvester/harvester-formal/pkg/tlc"
+)
+
+const fixture = "../../pkg/analyzer/testdata/fixture"
+
+// setup copies the fixture into src/ (Go) and out/ (hand-written specs),
+// applying edit to console.go.
+func setup(t *testing.T, edit func(string) string) (src, out string) {
+	t.Helper()
+	if _, err := os.Stat(tlc.DefaultJar()); err != nil {
+		t.Skip("tla2tools.jar not found")
+	}
+	if _, err := exec.LookPath("java"); err != nil {
+		t.Skip("java not found")
+	}
+	root := t.TempDir()
+	src, out = filepath.Join(root, "src"), filepath.Join(root, "out")
+	os.MkdirAll(src, 0o755)
+	os.MkdirAll(out, 0o755)
+	for _, n := range []string{"Properties.tla", "MC.cfg"} {
+		b, err := os.ReadFile(filepath.Join(fixture, n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.WriteFile(filepath.Join(out, n), b, 0o644)
+	}
+	b, err := os.ReadFile(filepath.Join(fixture, "console.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	if edit != nil {
+		if got = edit(got); got == string(b) {
+			t.Fatal("edit changed nothing")
+		}
+	}
+	os.WriteFile(filepath.Join(src, "console.go"), []byte(got), 0o644)
+	return src, out
+}
+
+func hformal(t *testing.T, args ...string) (int, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	code := run(args, &buf, &buf)
+	return code, buf.String()
+}
+
+func analyzeCheck(t *testing.T, edit func(string) string) (int, string) {
+	t.Helper()
+	src, out := setup(t, edit)
+	if code, s := hformal(t, "analyze", src, "--entry", "layoutInstall", "--nav", "showNext", "--fixed", "alreadyInstalled", "-o", out); code != 0 {
+		t.Fatalf("analyze exit %d:\n%s", code, s)
+	}
+	return hformal(t, "check", out)
+}
+
+func TestFixturePasses(t *testing.T) {
+	code, s := analyzeCheck(t, nil)
+	if code != 0 || !strings.Contains(s, "no error") {
+		t.Errorf("exit %d:\n%s", code, s)
+	}
+}
+
+func TestRemovedEnterDeadlocks(t *testing.T) {
+	code, s := analyzeCheck(t, func(s string) string {
+		i := strings.Index(s, "// E2E-REMOVE-START")
+		j := strings.Index(s, "// E2E-REMOVE-END")
+		return s[:i] + s[j+len("// E2E-REMOVE-END"):]
+	})
+	if code != 2 {
+		t.Errorf("exit %d, want 2", code)
+	}
+	for _, want := range []string{"TLC: deadlock", "deadlock at diskPanel", "registered @ console.go:", "passwordPanel -Enter-> diskPanel @ console.go:83"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q:\n%s", want, s)
+		}
+	}
+}
+
+func TestJoinViolation(t *testing.T) {
+	code, s := analyzeCheck(t, func(s string) string {
+		return strings.Replace(s, "showNext(c, passwordPanel) // E2E-ROLE-TARGET", "showNext(c, clusterNetworkPanel)", 1)
+	})
+	if code != 2 {
+		t.Errorf("exit %d, want 2", code)
+	}
+	for _, want := range []string{"invariant JoinNeverCreateOnly", `config_Install_Mode = "ModeJoin"`, "askRolePanel -Enter-> clusterNetworkPanel @ console.go:49"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q:\n%s", want, s)
+		}
+	}
+}
+
+func TestAnalyzeUsage(t *testing.T) {
+	if code, _ := hformal(t, "analyze"); code == 0 {
+		t.Error("analyze with no dir should fail")
+	}
+	if code, _ := hformal(t, "bogus"); code == 0 {
+		t.Error("unknown command should fail")
+	}
+}
+
+// A loop the user can never leave (disk Enter goes back to password) is not a
+// deadlock; EventuallyInstall catches it, here already in the initial state.
+func TestTrapViolatesEventuallyInstall(t *testing.T) {
+	code, s := analyzeCheck(t, func(s string) string {
+		return strings.Replace(s, "return showNext(c, installPanel)", "return showNext(c, passwordPanel)", 1)
+	})
+	if code != 2 {
+		t.Errorf("exit %d, want 2", code)
+	}
+	for _, want := range []string{"invariant EventuallyInstall", "step 1: start at askCreatePanel @ console.go:23", "config_Install_Mode ="} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q:\n%s", want, s)
+		}
+	}
+}

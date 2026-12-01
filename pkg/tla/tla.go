@@ -19,13 +19,20 @@ var tmplText string
 var tmpl = template.Must(template.New("t").Parse(tmplText))
 
 type action struct {
+	ID                                        int
 	Name, Comment, From, Guard, Quant, Target string
+}
+
+type group struct {
+	From  string
+	Terms []string
 }
 
 type view struct {
 	Vars, CfgVars, Panels, CfgTypeOK, InitQuant string
 	InitCases                                   []string
 	Actions                                     []action
+	Groups                                      []group
 }
 
 // Render returns Transitions.tla for f. Config (Fixed) vars are state
@@ -65,6 +72,7 @@ func Render(f *model.Flow) ([]byte, error) {
 	}
 	vw.InitQuant = r.quant(initConds...)
 
+	succ := map[string][]string{}
 	for _, e := range f.Edges {
 		panels[e.From] = true
 		var to []string
@@ -73,6 +81,8 @@ func Render(f *model.Flow) ([]byte, error) {
 			to = append(to, fmt.Sprintf("%q", t))
 		}
 		a := action{
+			ID:      e.ID,
+			Guard:   "TRUE",
 			Name:    fmt.Sprintf("E_%d", e.ID),
 			Comment: fmt.Sprintf("go: %s  %s -%s-> %s", e.Pos, e.From, e.Trigger, strings.Join(e.To, "|")),
 			From:    e.From,
@@ -86,6 +96,15 @@ func Render(f *model.Flow) ([]byte, error) {
 			a.Target = `panel' \in {` + strings.Join(to, ", ") + "}"
 		}
 		vw.Actions = append(vw.Actions, a)
+		succ[e.From] = append(succ[e.From], fmt.Sprintf("(IF G_%d THEN {%s} ELSE {})", e.ID, strings.Join(to, ", ")))
+	}
+	var froms []string
+	for p := range succ {
+		froms = append(froms, p)
+	}
+	sort.Strings(froms)
+	for _, p := range froms {
+		vw.Groups = append(vw.Groups, group{From: p, Terms: succ[p]})
 	}
 	var ps []string
 	for p := range panels {

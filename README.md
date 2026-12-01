@@ -1,0 +1,66 @@
+# hformal
+
+Go TUI source → TLA+ → TLC. Statically extracts the Harvester installer's
+panel navigation (go/parser + go/ast; the TUI is never run), generates a TLA+
+model, model-checks it, and prints any counterexample with Go `file:line`.
+
+```
+make check COMPONENT=installer        # analyze + TLC
+make test                             # unit + e2e (fixture) tests
+```
+
+```
+hformal analyze <pkg-dir> --entry layoutInstall --nav showNext [--fixed a,b] -o specs/installer
+hformal check specs/installer
+```
+
+Needs Go and Java. TLC jar: `$TLA2TOOLS`, default `~/hack-tla+/tla2tools.jar`.
+Installer source: `INSTALLER_DIR`, default `~/harvester/harvester/pkg/installer/console`.
+
+## How it works
+
+1. Parse every non-test `.go` file. Start from `--entry`; its `initPanel = X`
+   assignments (with enclosing conditions) become `Init`.
+2. Every handler (`KeyBindings`, `OnSelect`, `PreShow`, `PostClose`) is walked
+   through closures, factories, methods and param bindings. Each `--nav` call
+   becomes an edge: from-panel, trigger, enclosing `if`/`switch`/early-return
+   conditions, target = the last panel argument (the one that gets focus).
+3. Each condition leaf becomes a variable. `X == Const` → enum var `X`
+   (domain: every const compared against `X`, plus `"OTHER"`); anything else →
+   bool. `p.c.config.X`, `c.config.X` and `config.X` are one variable.
+4. **Config atoms** (mention `config.`, or an ident from `--fixed`) are state
+   variables chosen once in `Init`: "what kind of install is this". **Input
+   atoms** (everything else) are re-chosen on every step with `\E`: "the user
+   can type anything, retry anything".
+5. `check` runs TLC on `Properties.tla` + `MC.cfg` and maps each `E_n` action in
+   the trace back to the Go call site.
+
+## Files per component (`specs/<component>/`)
+
+| file | |
+|---|---|
+| `Properties.tla` | hand-written: Terminal, invariants |
+| `MC.cfg` | TLC config |
+| `flow.json` | generated |
+| `Transitions.tla` | generated, DO NOT EDIT |
+
+Installer properties: `TypeInvariant`, `JoinNeverCreateOnly`,
+`EventuallyInstall`, and no deadlock (TLC default).
+
+`EventuallyInstall` is checked as an invariant: from every reachable state some
+path still leads to a Terminal panel. That is what `<>Terminal` means under
+per-edge strong fairness (the user eventually takes any forward key that stays
+available). A literal `<>` with 250 `SF` conjuncts is exponential in TLC.
+Dead ends are left to the deadlock check, so this only flags inescapable loops.
+
+## Known over-approximations
+
+- Mode is fixed up front; going back to askCreate and switching mode is not modeled.
+- Input atoms are independent per step (no memory of earlier input).
+- Dynamic targets (`showNext(c, panels...)`) allow any resolved panel.
+- Atoms with identical normalized text are merged even if they mean different things.
+
+## Current result (installer)
+
+92/92 `showNext` sites reached, 39 panels, 250 edges, 48 atoms (10 fixed),
+~50k distinct states, TLC passes in a few seconds.

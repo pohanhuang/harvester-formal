@@ -106,6 +106,9 @@ func Explain(out string, f *model.Flow) *Result {
 	}
 	for _, line := range strings.Split(out, "\n") {
 		line = strings.TrimRight(line, "\r")
+		if strings.HasSuffix(line, "is violated by the initial state:") {
+			line = "State 1: <Initial predicate>"
+		}
 		if m := stateRe.FindStringSubmatch(line); m != nil {
 			flush()
 			prev = panel
