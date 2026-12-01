@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/harvester/harvester-formal/pkg/model"
+	"github.com/harvester/harvester-formal/internal/tui/model"
 )
 
 type Result struct {

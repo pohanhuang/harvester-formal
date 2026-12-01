@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/harvester/harvester-formal/pkg/model"
+	"github.com/harvester/harvester-formal/internal/tui/model"
 )
 
 // registry turns Go condition leaves into TLA+ variables. Same normalized

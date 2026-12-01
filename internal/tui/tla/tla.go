@@ -10,7 +10,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/harvester/harvester-formal/pkg/model"
+	"github.com/harvester/harvester-formal/internal/tui/model"
 )
 
 //go:embed Transitions.tmpl

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvester/harvester-formal/pkg/tlc"
+	"github.com/harvester/harvester-formal/internal/tui/tlc"
 )
 
-const fixture = "../../pkg/analyzer/testdata/fixture"
+const fixture = "../../internal/tui/analyzer/testdata/fixture"
 
 // setup copies the fixture into src/ (Go) and out/ (hand-written specs),
 // applying edit to console.go.

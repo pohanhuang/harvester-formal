@@ -16,10 +16,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harvester/harvester-formal/pkg/analyzer"
-	"github.com/harvester/harvester-formal/pkg/model"
-	"github.com/harvester/harvester-formal/pkg/tla"
-	"github.com/harvester/harvester-formal/pkg/tlc"
+	"github.com/harvester/harvester-formal/internal/tui/analyzer"
+	"github.com/harvester/harvester-formal/internal/tui/model"
+	"github.com/harvester/harvester-formal/internal/tui/tla"
+	"github.com/harvester/harvester-formal/internal/tui/tlc"
 )
 
 const usage = `usage:

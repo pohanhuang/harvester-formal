@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvester/harvester-formal/pkg/model"
+	"github.com/harvester/harvester-formal/internal/tui/model"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
