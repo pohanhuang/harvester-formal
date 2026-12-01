@@ -4,6 +4,12 @@ Go TUI source → TLA+ → TLC. Statically extracts the Harvester installer's
 panel navigation (go/parser + go/ast; the TUI is never run), generates a TLA+
 model, model-checks it, and prints any counterexample with Go `file:line`.
 
+## Scope
+
+hformal currently verifies Go **TUI navigation** only. It does not analyze
+arbitrary concurrent Go code, goroutine/channel protocols, Kubernetes
+reconcilers, or CR lifecycle semantics.
+
 ## Run
 
 ```
@@ -31,6 +37,17 @@ Exit codes: 0 ok, 1 tool error / unreached nav site, 2 TLC violation.
 Needs Go and Java. TLC jar: `$TLA2TOOLS`, default `~/hack-tla+/tla2tools.jar`.
 
 ## How it works
+
+The implementation is intentionally TUI-specific:
+
+```text
+internal/tui/analyzer → internal/tui/model → internal/tui/tla → internal/tui/tlc
+```
+
+- `analyzer` extracts panel navigation from Go TUI source.
+- `model` holds the extracted panel-flow graph.
+- `tla` renders that graph as `Transitions.tla`.
+- `tlc` runs TLC and maps its actions back to Go call sites.
 
 1. Parse every non-test `.go` file. Start from `--entry`; its `initPanel = X`
    assignments (with enclosing conditions) become `Init`.
