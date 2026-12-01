@@ -1,4 +1,4 @@
-// Package tla renders a model.Flow as the TLA+ module Transitions.
+// Package tla renders a model.Flow as the TLA+ module TUI.
 package tla
 
 import (
@@ -10,10 +10,10 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/harvester/harvester-formal/internal/tui/model"
+	"github.com/harvester/harvester-formal/internal/installer/model"
 )
 
-//go:embed Transitions.tmpl
+//go:embed TUI.tmpl
 var tmplText string
 
 var tmpl = template.Must(template.New("t").Parse(tmplText))
@@ -35,7 +35,7 @@ type view struct {
 	Groups                                      []group
 }
 
-// Render returns Transitions.tla for f. Config (Fixed) vars are state
+// Render returns TUI.tla for f. Config (Fixed) vars are state
 // variables chosen in Init; input vars are re-chosen per step with \E.
 func Render(f *model.Flow) ([]byte, error) {
 	r := renderer{vars: map[string]model.Var{}}

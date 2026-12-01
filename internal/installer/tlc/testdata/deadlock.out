@@ -1,8 +1,8 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
 Running breadth-first search Model-Checking with fp 117 and seed -354199283063898635 with 16 workers on 16 cores with 13943MB heap and 64MB offheap memory [pid: 2646687] (Linux 7.0.0-30-generic amd64, Homebrew 27.0.1.1 x86_64, MSBDiskFPSet, DiskStateQueue).
 Parsing file /tmp/tlc/dead/Properties.tla
-Parsing file /tmp/tlc/dead/Transitions.tla
-Semantic processing of module Transitions
+Parsing file /tmp/tlc/dead/TUI.tla
+Semantic processing of module TUI
 Semantic processing of module Properties
 Starting... (2026-12-01 17:50:32)
 Implied-temporal checking--satisfiability problem has 1 branches.
@@ -18,19 +18,19 @@ State 1: <Initial predicate>
 /\ config_Automatic = TRUE
 /\ panel = "askCreatePanel"
 
-State 2: <E_2 line 30, col 8 to line 33, col 27 of module Transitions>
+State 2: <E_2 line 30, col 8 to line 33, col 27 of module TUI>
 /\ config_Install_Mode = "OTHER"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = TRUE
 /\ panel = "clusterNetworkPanel"
 
-State 3: <E_5 line 49, col 8 to line 51, col 27 of module Transitions>
+State 3: <E_5 line 49, col 8 to line 51, col 27 of module TUI>
 /\ config_Install_Mode = "OTHER"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = TRUE
 /\ panel = "passwordPanel"
 
-State 4: <E_7 line 61, col 8 to line 64, col 27 of module Transitions>
+State 4: <E_7 line 61, col 8 to line 64, col 27 of module TUI>
 /\ config_Install_Mode = "OTHER"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = TRUE

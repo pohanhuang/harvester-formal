@@ -1,6 +1,6 @@
 // hformal: Go TUI source → TLA+ → TLC.
 //
-//	hformal analyze <spec-dir> [--src <source-root>]   # hformal.json → flow.json + Transitions.tla
+//	hformal analyze <spec-dir> [--src <source-root>]   # hformal.json → flow.json + TUI.tla
 //	hformal check   <spec-dir> [--src <source-root>]   # analyze, then run TLC
 //
 // <spec-dir>/hformal.json: {"dir", "entry", "nav", "fixed"}; dir is relative
@@ -16,10 +16,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harvester/harvester-formal/internal/tui/analyzer"
-	"github.com/harvester/harvester-formal/internal/tui/model"
-	"github.com/harvester/harvester-formal/internal/tui/tla"
-	"github.com/harvester/harvester-formal/internal/tui/tlc"
+	"github.com/harvester/harvester-formal/internal/installer/analyzer"
+	"github.com/harvester/harvester-formal/internal/installer/model"
+	"github.com/harvester/harvester-formal/internal/installer/tla"
+	"github.com/harvester/harvester-formal/internal/installer/tlc"
 )
 
 const usage = `usage:
@@ -115,7 +115,7 @@ func analyze(spec, src string, stdout, stderr io.Writer) (*model.Flow, int) {
 		return nil, 1
 	}
 	js, _ := json.MarshalIndent(f, "", "  ")
-	for name, b := range map[string][]byte{"flow.json": append(js, '\n'), "Transitions.tla": out} {
+	for name, b := range map[string][]byte{"flow.json": append(js, '\n'), "TUI.tla": out} {
 		if err := os.WriteFile(filepath.Join(spec, name), b, 0o644); err != nil {
 			fmt.Fprintln(stderr, err)
 			return nil, 1

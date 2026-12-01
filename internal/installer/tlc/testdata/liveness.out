@@ -3,8 +3,8 @@ Warning: Please run the Java VM which executes TLC with a throughput optimized g
 (Use the -nowarning option to disable this warning.)
 Running breadth-first search Model-Checking with fp 109 and seed -4102169770911775510 with 16 workers on 16 cores with 15688MB heap and 64MB offheap memory [pid: 2646953] (Linux 7.0.0-30-generic amd64, Homebrew 27.0.1.1 x86_64, MSBDiskFPSet, DiskStateQueue).
 Parsing file /tmp/tlc/live/Properties.tla
-Parsing file /tmp/tlc/live/Transitions.tla
-Semantic processing of module Transitions
+Parsing file /tmp/tlc/live/TUI.tla
+Semantic processing of module TUI
 Semantic processing of module Properties
 Starting... (2026-12-01 17:51:02)
 Implied-temporal checking--satisfiability problem has 1 branches.
@@ -24,19 +24,19 @@ State 1: <Initial predicate>
 /\ config_Automatic = FALSE
 /\ panel = "askCreatePanel"
 
-State 2: <E_1 line 23, col 8 to line 26, col 27 of module Transitions>
+State 2: <E_1 line 23, col 8 to line 26, col 27 of module TUI>
 /\ config_Install_Mode = "ModeJoin"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = FALSE
 /\ panel = "askRolePanel"
 
-State 3: <E_3 line 37, col 8 to line 39, col 27 of module Transitions>
+State 3: <E_3 line 37, col 8 to line 39, col 27 of module TUI>
 /\ config_Install_Mode = "ModeJoin"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = FALSE
 /\ panel = "passwordPanel"
 
-State 4: <E_7 line 61, col 8 to line 64, col 27 of module Transitions>
+State 4: <E_7 line 61, col 8 to line 64, col 27 of module TUI>
 /\ config_Install_Mode = "ModeJoin"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = FALSE

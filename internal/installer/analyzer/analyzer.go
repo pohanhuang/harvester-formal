@@ -16,7 +16,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/harvester/harvester-formal/internal/tui/model"
+	"github.com/harvester/harvester-formal/internal/installer/model"
 )
 
 type Options struct {

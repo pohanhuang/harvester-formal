@@ -1,8 +1,8 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
 Running breadth-first search Model-Checking with fp 27 and seed 7956828850060948710 with 16 workers on 16 cores with 13943MB heap and 64MB offheap memory [pid: 2646629] (Linux 7.0.0-30-generic amd64, Homebrew 27.0.1.1 x86_64, MSBDiskFPSet, DiskStateQueue).
 Parsing file /tmp/tlc/ok/Properties.tla
-Parsing file /tmp/tlc/ok/Transitions.tla
-Semantic processing of module Transitions
+Parsing file /tmp/tlc/ok/TUI.tla
+Semantic processing of module TUI
 Semantic processing of module Properties
 Starting... (2026-12-01 17:50:31)
 Implied-temporal checking--satisfiability problem has 1 branches.

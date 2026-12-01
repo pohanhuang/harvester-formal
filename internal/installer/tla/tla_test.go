@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvester/harvester-formal/internal/tui/analyzer"
-	"github.com/harvester/harvester-formal/internal/tui/model"
+	"github.com/harvester/harvester-formal/internal/installer/analyzer"
+	"github.com/harvester/harvester-formal/internal/installer/model"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -29,7 +29,7 @@ func TestGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden := "testdata/Transitions.golden.tla"
+	golden := "testdata/TUI.golden.tla"
 	if *update {
 		os.MkdirAll("testdata", 0o755)
 		os.WriteFile(golden, got, 0o644)
@@ -62,8 +62,8 @@ func TestSANY(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "Transitions.tla"), out, 0o644)
-	cmd := exec.Command("java", "-cp", jar(), "tla2sany.SANY", "Transitions.tla")
+	os.WriteFile(filepath.Join(dir, "TUI.tla"), out, 0o644)
+	cmd := exec.Command("java", "-cp", jar(), "tla2sany.SANY", "TUI.tla")
 	cmd.Dir = dir
 	res, _ := cmd.CombinedOutput()
 	if s := strings.ToLower(string(res)); strings.Contains(s, "error") || !strings.Contains(s, "semantic processing") {

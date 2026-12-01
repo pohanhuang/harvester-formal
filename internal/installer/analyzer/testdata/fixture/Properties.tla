@@ -1,6 +1,6 @@
 ---- MODULE Properties ----
 \* Hand-written properties for the fixture TUI.
-EXTENDS Transitions
+EXTENDS TUI
 
 Terminal == {"installPanel"}
 CreateOnly == {"clusterNetworkPanel"}

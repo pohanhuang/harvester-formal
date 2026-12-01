@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harvester/harvester-formal/internal/tui/analyzer"
-	"github.com/harvester/harvester-formal/internal/tui/model"
+	"github.com/harvester/harvester-formal/internal/installer/analyzer"
+	"github.com/harvester/harvester-formal/internal/installer/model"
 )
 
 func fixtureFlow(t *testing.T) *model.Flow {

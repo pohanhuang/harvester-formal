@@ -1,8 +1,8 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
 Running breadth-first search Model-Checking with fp 51 and seed 8597412883392454949 with 16 workers on 16 cores with 13943MB heap and 64MB offheap memory [pid: 2646747] (Linux 7.0.0-30-generic amd64, Homebrew 27.0.1.1 x86_64, MSBDiskFPSet, DiskStateQueue).
 Parsing file /tmp/tlc/inv/Properties.tla
-Parsing file /tmp/tlc/inv/Transitions.tla
-Semantic processing of module Transitions
+Parsing file /tmp/tlc/inv/TUI.tla
+Semantic processing of module TUI
 Semantic processing of module Properties
 Starting... (2026-12-01 17:50:32)
 Implied-temporal checking--satisfiability problem has 1 branches.
@@ -18,13 +18,13 @@ State 1: <Initial predicate>
 /\ config_Automatic = FALSE
 /\ panel = "askCreatePanel"
 
-State 2: <E_1 line 23, col 8 to line 26, col 27 of module Transitions>
+State 2: <E_1 line 23, col 8 to line 26, col 27 of module TUI>
 /\ config_Install_Mode = "ModeJoin"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = FALSE
 /\ panel = "askRolePanel"
 
-State 3: <E_3 line 37, col 8 to line 39, col 27 of module Transitions>
+State 3: <E_3 line 37, col 8 to line 39, col 27 of module TUI>
 /\ config_Install_Mode = "ModeJoin"
 /\ alreadyInstalled = FALSE
 /\ config_Automatic = FALSE
