@@ -1,0 +1,708 @@
+// Package analyzer extracts a TUI navigation flow from Go source with
+// go/parser + go/ast. Ported from the tui-flow prototype: start at the entry
+// func, follow handlers (KeyBindings/OnSelect/PostClose/PreShow), closures,
+// factories and methods, and record every nav call with its enclosing
+// if/switch conditions.
+package analyzer
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/harvester/harvester-formal/pkg/model"
+)
+
+type Options struct {
+	Entry string   // e.g. "layoutInstall": its assignments to initPanel give Init
+	Nav   string   // e.g. "showNext": func(c, panels...) whose last panel gets focus
+	Fixed []string // extra idents whose atoms are fixed in Init
+}
+
+type edge struct {
+	from, trigger string
+	cond          *model.Cond
+	to            []string
+	dynamic       bool
+	pos           token.Pos
+}
+
+type initCase struct {
+	panel string
+	cond  *model.Cond
+	pos   token.Pos
+}
+
+type analyzer struct {
+	o        Options
+	fset     *token.FileSet
+	reg      *registry
+	panels   map[string]bool // package-level consts named *Panel
+	panelPos map[string]token.Pos
+	funcs    map[string]*ast.FuncDecl
+	methods  map[string]*ast.FuncDecl
+	closures map[*ast.FuncDecl]map[string][]*ast.FuncLit
+	edges    []edge
+	seen     map[string]bool
+	inits    []initCase
+	allNav   []token.Pos
+	reached  map[token.Pos]bool
+}
+
+// binding is a call argument bound to a closure/func parameter.
+type binding struct {
+	expr  ast.Expr
+	scope *ast.FuncDecl
+}
+
+type ctx struct {
+	from, trigger string
+	scope         *ast.FuncDecl
+	stack         map[ast.Node]bool
+	track         string // entry scan: record assignments to this var (initPanel)
+	env           map[string]binding
+}
+
+var triggerFields = map[string]bool{"KeyBindings": true, "OnSelect": true, "PostClose": true, "PreShow": true}
+
+// Analyze parses every non-test .go file in dir and returns the flow
+// reachable from o.Entry. Unresolved nav targets are an error.
+func Analyze(dir string, o Options) (*model.Flow, error) {
+	a := &analyzer{
+		o: o, fset: token.NewFileSet(), panels: map[string]bool{}, panelPos: map[string]token.Pos{},
+		funcs: map[string]*ast.FuncDecl{}, methods: map[string]*ast.FuncDecl{},
+		closures: map[*ast.FuncDecl]map[string][]*ast.FuncLit{}, seen: map[string]bool{},
+		reached: map[token.Pos]bool{},
+	}
+	a.reg = newRegistry(a.fset, o.Fixed)
+	if err := a.load(dir); err != nil {
+		return nil, err
+	}
+	entry := a.methods[o.Entry]
+	if entry == nil {
+		entry = a.funcs[o.Entry]
+	}
+	if entry == nil {
+		return nil, fmt.Errorf("entry func %q not found in %s", o.Entry, dir)
+	}
+	a.walkBlock(entry.Body.List, nil, &ctx{scope: entry, stack: map[ast.Node]bool{}, track: "initPanel", env: map[string]binding{}})
+	if len(a.inits) == 0 {
+		return nil, fmt.Errorf("%s: no initPanel assignment found", o.Entry)
+	}
+	for _, fd := range a.sortedDecls() {
+		a.collectTriggers(fd)
+	}
+	return a.flow()
+}
+
+func (a *analyzer) load(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		n := e.Name()
+		if e.IsDir() || !strings.HasSuffix(n, ".go") || strings.HasSuffix(n, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(a.fset, filepath.Join(dir, n), nil, 0)
+		if err != nil {
+			return err
+		}
+		for _, im := range f.Imports {
+			name := filepath.Base(strings.Trim(im.Path.Value, `"`))
+			if im.Name != nil {
+				name = im.Name.Name
+			}
+			a.reg.imports[name] = true
+		}
+		ast.Inspect(f, func(x ast.Node) bool {
+			if c, ok := x.(*ast.CallExpr); ok {
+				if name, _ := callName(c); name == a.o.Nav {
+					a.allNav = append(a.allNav, c.Pos())
+				}
+			}
+			return true
+		})
+		for _, d := range f.Decls {
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				if d.Body == nil {
+					continue
+				}
+				if d.Recv != nil {
+					a.methods[d.Name.Name] = d
+				} else {
+					a.funcs[d.Name.Name] = d
+				}
+			case *ast.GenDecl:
+				if d.Tok != token.CONST {
+					continue
+				}
+				for _, s := range d.Specs {
+					for _, id := range s.(*ast.ValueSpec).Names {
+						a.reg.consts[id.Name] = true
+						if strings.HasSuffix(id.Name, "Panel") {
+							a.panels[id.Name] = true
+						}
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (a *analyzer) sortedDecls() []*ast.FuncDecl {
+	var out []*ast.FuncDecl
+	for _, fd := range a.funcs {
+		out = append(out, fd)
+	}
+	for _, fd := range a.methods {
+		out = append(out, fd)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Pos() < out[j].Pos() })
+	return out
+}
+
+// collectTriggers finds handler registrations in fd and walks each handler.
+func (a *analyzer) collectTriggers(fd *ast.FuncDecl) {
+	owners := map[string]string{} // view var -> panel const
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.CallExpr: // c.AddElement(xxxPanel, xxxV)
+			if name, _ := callName(n); name == "AddElement" && len(n.Args) == 2 {
+				if p, ok := n.Args[0].(*ast.Ident); ok && a.panels[p.Name] {
+					owners[lastName(n.Args[1])] = p.Name
+					if _, ok := a.panelPos[p.Name]; !ok {
+						a.panelPos[p.Name] = n.Pos()
+					}
+				}
+			}
+		case *ast.AssignStmt: // xxxV, err := widgets.NewX(c.Gui, xxxPanel, ...)
+			if len(n.Rhs) == 1 {
+				if call, ok := n.Rhs[0].(*ast.CallExpr); ok && len(call.Args) > 1 {
+					if p, ok := call.Args[1].(*ast.Ident); ok && a.panels[p.Name] {
+						if _, set := owners[lastName(n.Lhs[0])]; !set {
+							owners[lastName(n.Lhs[0])] = p.Name
+						}
+					}
+				}
+			}
+		}
+		return true
+	})
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		as, ok := n.(*ast.AssignStmt)
+		if !ok || len(as.Lhs) != 1 || len(as.Rhs) != 1 {
+			return true
+		}
+		sel, ok := as.Lhs[0].(*ast.SelectorExpr)
+		if !ok || !triggerFields[sel.Sel.Name] {
+			return true
+		}
+		from := owners[lastName(sel.X)]
+		if from == "" {
+			from = "?" + lastName(sel.X)
+		}
+		if sel.Sel.Name == "KeyBindings" {
+			if cl, ok := as.Rhs[0].(*ast.CompositeLit); ok {
+				for _, e := range cl.Elts {
+					if kv, ok := e.(*ast.KeyValueExpr); ok {
+						a.handler(from, keyLabel(lastName(kv.Key)), kv.Value, fd)
+					}
+				}
+			}
+			return true
+		}
+		a.handler(from, sel.Sel.Name, as.Rhs[0], fd)
+		return true
+	})
+}
+
+func (a *analyzer) handler(from, trigger string, e ast.Expr, fd *ast.FuncDecl) {
+	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}})
+}
+
+// invoke walks the body of a handler expression as if it were called with args.
+func (a *analyzer) invoke(e ast.Expr, args []ast.Expr, conds []*model.Cond, cx *ctx) {
+	switch e := e.(type) {
+	case *ast.FuncLit:
+		a.walkFunc(e, e.Type.Params, args, e.Body, conds, cx, cx.scope)
+	case *ast.Ident:
+		if fls := a.closuresOf(cx.scope)[e.Name]; len(fls) > 0 {
+			for _, fl := range fls {
+				a.walkFunc(fl, fl.Type.Params, args, fl.Body, conds, cx, cx.scope)
+			}
+		} else if fd := a.funcs[e.Name]; fd != nil {
+			a.walkFunc(fd, fd.Type.Params, args, fd.Body, conds, cx, fd)
+		} else {
+			// handler held in a local var built by a factory: x := makeHandler(...)
+			ast.Inspect(cx.scope.Body, func(n ast.Node) bool {
+				if as, ok := n.(*ast.AssignStmt); ok {
+					for i, lhs := range as.Lhs {
+						if id, ok := lhs.(*ast.Ident); ok && id.Name == e.Name && i < len(as.Rhs) {
+							if c, ok := as.Rhs[i].(*ast.CallExpr); ok {
+								a.walkExpr(c, conds, cx)
+							}
+						}
+					}
+				}
+				return true
+			})
+		}
+	case *ast.SelectorExpr: // method value, e.g. pw.passwordVConfirmKeyBinding
+		if fd := a.methods[e.Sel.Name]; fd != nil {
+			a.walkFunc(fd, fd.Type.Params, args, fd.Body, conds, cx, fd)
+		}
+	default:
+		a.walkExpr(e, conds, cx)
+	}
+}
+
+func (a *analyzer) walkFunc(key ast.Node, params *ast.FieldList, args []ast.Expr, body *ast.BlockStmt, conds []*model.Cond, cx *ctx, scope *ast.FuncDecl) {
+	if cx.stack[key] || len(cx.stack) > 12 {
+		return
+	}
+	cx.stack[key] = true
+	defer delete(cx.stack, key)
+	savedScope, savedEnv := cx.scope, cx.env
+	cx.env = map[string]binding{}
+	for k, v := range savedEnv {
+		cx.env[k] = v
+	}
+	if params != nil {
+		i := 0
+		for _, f := range params.List {
+			for _, n := range f.Names {
+				if i < len(args) {
+					cx.env[n.Name] = binding{args[i], savedScope}
+				}
+				i++
+			}
+		}
+	}
+	cx.scope = scope
+	a.walkBlock(body.List, conds, cx)
+	cx.scope, cx.env = savedScope, savedEnv
+}
+
+func (a *analyzer) walkBlock(list []ast.Stmt, conds []*model.Cond, cx *ctx) {
+	for _, s := range list {
+		a.walkStmt(s, conds, cx)
+		// `if c { return ... }` without else: the rest of the block runs under !c.
+		if is, ok := s.(*ast.IfStmt); ok && is.Else == nil && terminates(is.Body) && !mentionsErr(is.Cond) {
+			conds = with(conds, not(a.reg.cond(is.Cond)))
+		}
+	}
+}
+
+func (a *analyzer) walkStmt(s ast.Stmt, conds []*model.Cond, cx *ctx) {
+	switch s := s.(type) {
+	case *ast.BlockStmt:
+		a.walkBlock(s.List, conds, cx)
+	case *ast.IfStmt:
+		if s.Init != nil {
+			a.walkStmt(s.Init, conds, cx)
+		}
+		c := a.reg.cond(s.Cond)
+		a.walkBlock(s.Body.List, with(conds, c), cx)
+		if s.Else != nil {
+			a.walkStmt(s.Else, with(conds, not(c)), cx)
+		}
+	case *ast.SwitchStmt:
+		if s.Init != nil {
+			a.walkStmt(s.Init, conds, cx)
+		}
+		var cases []*model.Cond
+		for _, st := range s.Body.List {
+			var parts []*model.Cond
+			for _, v := range st.(*ast.CaseClause).List {
+				parts = append(parts, a.reg.caseCond(s.Tag, v))
+			}
+			if len(parts) > 0 {
+				cases = append(cases, or(parts...))
+			}
+		}
+		i := 0
+		for _, st := range s.Body.List {
+			cc := st.(*ast.CaseClause)
+			c := condTrue // default: no other case matched
+			if len(cc.List) > 0 {
+				c = cases[i]
+				i++
+			} else if len(cases) > 0 {
+				c = not(or(cases...))
+			}
+			a.walkBlock(cc.Body, with(conds, c), cx)
+		}
+	case *ast.TypeSwitchStmt:
+		for _, st := range s.Body.List {
+			a.walkBlock(st.(*ast.CaseClause).Body, conds, cx)
+		}
+	case *ast.SelectStmt:
+		for _, st := range s.Body.List {
+			a.walkBlock(st.(*ast.CommClause).Body, conds, cx)
+		}
+	case *ast.ForStmt:
+		a.walkBlock(s.Body.List, conds, cx)
+	case *ast.RangeStmt:
+		a.walkBlock(s.Body.List, conds, cx)
+	case *ast.LabeledStmt:
+		a.walkStmt(s.Stmt, conds, cx)
+	case *ast.AssignStmt:
+		for i, lhs := range s.Lhs {
+			if cx.track != "" && lastName(lhs) == cx.track && i < len(s.Rhs) {
+				if id, ok := s.Rhs[i].(*ast.Ident); ok && a.panels[id.Name] {
+					a.inits = append(a.inits, initCase{id.Name, and(conds...), s.Pos()})
+				}
+			}
+		}
+		for i, rhs := range s.Rhs {
+			if i < len(s.Lhs) {
+				if _, isFn := rhs.(*ast.FuncLit); isFn {
+					continue // closure definition, walked only when invoked
+				}
+				if sel, ok := s.Lhs[i].(*ast.SelectorExpr); ok && triggerFields[sel.Sel.Name] {
+					continue // handler registration, walked by collectTriggers
+				}
+			}
+			a.walkExpr(rhs, conds, cx)
+		}
+	default:
+		a.walkExpr(s, conds, cx)
+	}
+}
+
+func (a *analyzer) walkExpr(n ast.Node, conds []*model.Cond, cx *ctx) {
+	ast.Inspect(n, func(x ast.Node) bool {
+		switch x := x.(type) {
+		case *ast.FuncLit: // e.g. once.Do(func() { ... }), g.Update(func(...) { ... })
+			a.walkFunc(x, nil, nil, x.Body, conds, cx, cx.scope)
+			return false
+		case *ast.CallExpr:
+			a.call(x, conds, cx)
+		}
+		return true
+	})
+}
+
+func (a *analyzer) call(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
+	name, isSel := callName(call)
+	if name == a.o.Nav {
+		if cx.from != "" {
+			a.reached[call.Pos()] = true
+			to, dyn := a.targets(call, cx)
+			a.emit(edge{cx.from, cx.trigger, and(conds...), to, dyn, call.Pos()})
+		}
+		return
+	}
+	if cx.track != "" {
+		return // entry scan: don't descend into setPanels etc.
+	}
+	if isSel {
+		if fd := a.methods[name]; fd != nil {
+			a.walkFunc(fd, fd.Type.Params, call.Args, fd.Body, conds, cx, fd)
+		}
+	} else {
+		a.invoke(call.Fun, call.Args, conds, cx)
+	}
+	for _, arg := range call.Args { // closures passed as callbacks
+		if id, ok := arg.(*ast.Ident); ok && len(a.closuresOf(cx.scope)[id.Name]) > 0 {
+			a.invoke(id, nil, conds, cx)
+		}
+	}
+}
+
+// targets resolves the panel that gets focus: the last nav argument. A
+// non-literal arg is resolved through parameter bindings, local assignments
+// and called funcs (over-approximated, marked dynamic).
+func (a *analyzer) targets(call *ast.CallExpr, cx *ctx) ([]string, bool) {
+	if len(call.Args) < 2 {
+		return []string{"UNRESOLVED(no panel)"}, true
+	}
+	last := call.Args[len(call.Args)-1]
+	if id, ok := last.(*ast.Ident); ok && a.panels[id.Name] {
+		return []string{id.Name}, false
+	}
+	found := a.resolve(last, cx.scope, cx.env, map[ast.Node]bool{})
+	if len(found) == 0 {
+		return []string{"UNRESOLVED(" + a.reg.str(last) + ")"}, true
+	}
+	sort.Strings(found)
+	return found, true
+}
+
+func (a *analyzer) resolve(e ast.Expr, scope *ast.FuncDecl, env map[string]binding, seen map[ast.Node]bool) []string {
+	if e == nil || seen[e] {
+		return nil
+	}
+	seen[e] = true
+	var out []string
+	add := func(ps []string) {
+		for _, p := range ps {
+			out = appendUniq(out, p)
+		}
+	}
+	switch e := e.(type) {
+	case *ast.Ident:
+		if a.panels[e.Name] {
+			return []string{e.Name}
+		}
+		if b, ok := env[e.Name]; ok {
+			return a.resolve(b.expr, b.scope, nil, seen)
+		}
+		// local variable: every assignment to it (x := ..., x = ..., x[i] = ...)
+		ast.Inspect(scope.Body, func(n ast.Node) bool {
+			if as, ok := n.(*ast.AssignStmt); ok {
+				for i, lhs := range as.Lhs {
+					if ix, ok := lhs.(*ast.IndexExpr); ok {
+						lhs = ix.X
+					}
+					if id, ok := lhs.(*ast.Ident); ok && id.Name == e.Name && i < len(as.Rhs) {
+						add(a.resolve(as.Rhs[i], scope, env, seen))
+					}
+				}
+			}
+			return true
+		})
+	case *ast.CompositeLit:
+		for _, el := range e.Elts {
+			add(a.resolve(el, scope, env, seen))
+		}
+	case *ast.IndexExpr:
+		add(a.resolve(e.X, scope, env, seen))
+	case *ast.BinaryExpr:
+		add(a.resolve(e.X, scope, env, seen))
+		add(a.resolve(e.Y, scope, env, seen))
+	case *ast.CallExpr:
+		name, _ := callName(e)
+		switch {
+		case name == "append" || name == "make":
+			for _, arg := range e.Args {
+				add(a.resolve(arg, scope, env, seen))
+			}
+		case len(a.closuresOf(scope)[name]) > 0:
+			for _, fl := range a.closuresOf(scope)[name] {
+				add(a.returns(fl.Body, scope, seen))
+			}
+		case a.funcs[name] != nil:
+			add(a.returns(a.funcs[name].Body, a.funcs[name], seen))
+		}
+	}
+	return out
+}
+
+// returns resolves the panels a function body can return (top-level body only).
+func (a *analyzer) returns(body *ast.BlockStmt, scope *ast.FuncDecl, seen map[ast.Node]bool) []string {
+	var out []string
+	ast.Inspect(body, func(n ast.Node) bool {
+		if _, ok := n.(*ast.FuncLit); ok {
+			return false
+		}
+		if r, ok := n.(*ast.ReturnStmt); ok && len(r.Results) > 0 {
+			for _, p := range a.resolve(r.Results[0], scope, nil, seen) {
+				out = appendUniq(out, p)
+			}
+		}
+		return true
+	})
+	return out
+}
+
+func (a *analyzer) closuresOf(fd *ast.FuncDecl) map[string][]*ast.FuncLit {
+	if m, ok := a.closures[fd]; ok {
+		return m
+	}
+	m := map[string][]*ast.FuncLit{}
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		if as, ok := n.(*ast.AssignStmt); ok {
+			for i, lhs := range as.Lhs {
+				if id, ok := lhs.(*ast.Ident); ok && i < len(as.Rhs) {
+					if fl, ok := as.Rhs[i].(*ast.FuncLit); ok {
+						m[id.Name] = append(m[id.Name], fl)
+					}
+				}
+			}
+		}
+		return true
+	})
+	a.closures[fd] = m
+	return m
+}
+
+func (a *analyzer) emit(e edge) {
+	k := e.from + "|" + e.trigger + "|" + condKey(e.cond) + "|" + strings.Join(e.to, ",") + "|" + a.pos(e.pos)
+	if !a.seen[k] {
+		a.seen[k] = true
+		a.edges = append(a.edges, e)
+	}
+}
+
+// flow keeps what is reachable from the init panels and builds the model.
+func (a *analyzer) flow() (*model.Flow, error) {
+	adj := map[string][]string{}
+	for _, e := range a.edges {
+		adj[e.from] = append(adj[e.from], e.to...)
+	}
+	reach := map[string]bool{}
+	var q []string
+	for _, i := range a.inits {
+		q = append(q, i.panel)
+	}
+	for len(q) > 0 {
+		p := q[0]
+		q = q[1:]
+		if !reach[p] {
+			reach[p] = true
+			q = append(q, adj[p]...)
+		}
+	}
+
+	f := &model.Flow{}
+	used := map[string]bool{}
+	var unresolved []string
+	for _, e := range a.edges {
+		if !reach[e.from] {
+			continue
+		}
+		for _, t := range e.to {
+			if strings.HasPrefix(t, "UNRESOLVED") {
+				unresolved = append(unresolved, a.pos(e.pos)+": "+t)
+			}
+		}
+		usedVars(e.cond, used)
+		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos)})
+	}
+	if len(unresolved) > 0 {
+		sort.Strings(unresolved)
+		return nil, fmt.Errorf("unresolved nav target(s):\n  %s", strings.Join(unresolved, "\n  "))
+	}
+	sort.SliceStable(f.Edges, func(i, j int) bool {
+		x, y := f.Edges[i], f.Edges[j]
+		if x.Pos != y.Pos {
+			return posLess(x.Pos, y.Pos)
+		}
+		return x.From+x.Trigger+condKey(x.Cond) < y.From+y.Trigger+condKey(y.Cond)
+	})
+	for i := range f.Edges {
+		f.Edges[i].ID = i + 1
+	}
+	for _, i := range a.inits {
+		usedVars(i.cond, used)
+		f.Init = append(f.Init, model.Init{Panel: i.panel, Cond: i.cond, Pos: a.pos(i.pos)})
+	}
+	f.Vars = a.reg.vars(used)
+	for p := range reach {
+		pos := ""
+		if tp, ok := a.panelPos[p]; ok {
+			pos = a.pos(tp)
+		}
+		f.Panels = append(f.Panels, model.Panel{Name: p, Pos: pos})
+	}
+	sort.Slice(f.Panels, func(i, j int) bool { return f.Panels[i].Name < f.Panels[j].Name })
+	f.Coverage = model.Coverage{Total: len(a.allNav), Missed: []string{}}
+	for _, p := range a.allNav {
+		if a.reached[p] {
+			f.Coverage.Reached++
+		} else {
+			f.Coverage.Missed = append(f.Coverage.Missed, a.pos(p))
+		}
+	}
+	sort.Slice(f.Coverage.Missed, func(i, j int) bool { return posLess(f.Coverage.Missed[i], f.Coverage.Missed[j]) })
+	return f, nil
+}
+
+// --- helpers ---
+
+// pos is "file.go:line", file relative to the analyzed dir.
+func (a *analyzer) pos(p token.Pos) string {
+	ps := a.fset.Position(p)
+	return fmt.Sprintf("%s:%d", filepath.Base(ps.Filename), ps.Line)
+}
+
+func posLess(x, y string) bool {
+	fx, lx, _ := strings.Cut(x, ":")
+	fy, ly, _ := strings.Cut(y, ":")
+	if fx != fy {
+		return fx < fy
+	}
+	nx, _ := strconv.Atoi(lx)
+	ny, _ := strconv.Atoi(ly)
+	return nx < ny
+}
+
+func callName(c *ast.CallExpr) (string, bool) {
+	switch f := c.Fun.(type) {
+	case *ast.Ident:
+		return f.Name, false
+	case *ast.SelectorExpr:
+		return f.Sel.Name, true
+	}
+	return "", false
+}
+
+func lastName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e.Name
+	case *ast.SelectorExpr:
+		return e.Sel.Name
+	}
+	return ""
+}
+
+func keyLabel(k string) string {
+	switch k {
+	case "KeyEnter":
+		return "Enter"
+	case "KeyEsc":
+		return "Esc"
+	case "KeyArrowUp":
+		return "Up"
+	case "KeyArrowDown":
+		return "Down"
+	case "KeyTab":
+		return "Tab"
+	}
+	return k
+}
+
+func terminates(b *ast.BlockStmt) bool {
+	if len(b.List) == 0 {
+		return false
+	}
+	_, ok := b.List[len(b.List)-1].(*ast.ReturnStmt)
+	return ok
+}
+
+// mentionsErr skips `if err != nil { return }` so error paths don't add !cond noise.
+func mentionsErr(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Name == "err" {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
+func with(conds []*model.Cond, c *model.Cond) []*model.Cond {
+	return append(append([]*model.Cond{}, conds...), c)
+}
+
+func appendUniq(s []string, v string) []string {
+	for _, x := range s {
+		if x == v {
+			return s
+		}
+	}
+	return append(s, v)
+}

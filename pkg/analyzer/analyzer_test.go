@@ -1,0 +1,212 @@
+package analyzer
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/harvester/harvester-formal/pkg/model"
+)
+
+var update = flag.Bool("update", false, "rewrite golden files")
+
+var fixtureOpts = Options{Entry: "layoutInstall", Nav: "showNext", Fixed: []string{"alreadyInstalled"}}
+
+func TestFixtureGolden(t *testing.T) {
+	f, err := Analyze("testdata/fixture", fixtureOpts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.MarshalIndent(f, "", "  ")
+	golden := "testdata/flow.golden.json"
+	if *update {
+		os.WriteFile(golden, got, 0o644)
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("flow differs from %s (run with -update):\n%s", golden, got)
+	}
+}
+
+func walkConds(f *model.Flow, fn func(*model.Cond)) {
+	var rec func(*model.Cond)
+	rec = func(c *model.Cond) {
+		fn(c)
+		for _, a := range c.Args {
+			rec(a)
+		}
+	}
+	for _, e := range f.Edges {
+		rec(e.Cond)
+	}
+	for _, i := range f.Init {
+		rec(i.Cond)
+	}
+}
+
+func TestSwitchDefault(t *testing.T) {
+	f, err := Analyze("testdata/fixture", fixtureOpts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range f.Vars {
+		if strings.Contains(v.Go, "default") {
+			t.Errorf("var from switch default: %+v", v)
+		}
+	}
+	// password Esc default branch = not(Mode == ModeJoin)
+	found := false
+	for _, e := range f.Edges {
+		if e.From == "passwordPanel" && e.Trigger == "Esc" && e.To[0] == "clusterNetworkPanel" {
+			found = e.Cond.Op == "not" && e.Cond.Args[0].Val == "ModeJoin"
+		}
+	}
+	if !found {
+		t.Errorf("password Esc default edge missing or wrong cond")
+	}
+}
+
+func writePkg(t *testing.T, src string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "x.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+const miniHead = `package console
+import "x/config"
+const ( aPanel = "a"; bPanel = "b" )
+func showNext(c *Console, names ...string) error { return nil }
+func (c *Console) layoutInstall() error { initPanel := aPanel; _ = initPanel; return nil }
+`
+
+func TestAtomKindConflict(t *testing.T) {
+	dir := writePkg(t, miniHead+`
+func addA(c *Console) error {
+	aV, err := widgets.NewSelect(c.Gui, aPanel, "", nil)
+	aV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: func(_ *gocui.Gui, _ *gocui.View) error {
+			if mode == config.ModeJoin { return showNext(c, bPanel) }
+			if isOK(mode) { return showNext(c, bPanel) }
+			return nil
+		},
+	}
+	c.AddElement(aPanel, aV)
+	return err
+}`)
+	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var enum, boolean int
+	for _, v := range f.Vars {
+		switch {
+		case v.Go == "mode" && v.Kind == "enum" && strings.Join(v.Domain, ",") == "ModeJoin,OTHER":
+			enum++
+		case v.Go == "isOK(mode)" && v.Kind == "bool":
+			boolean++
+		}
+	}
+	if enum != 1 || boolean != 1 {
+		t.Errorf("vars = %+v", f.Vars)
+	}
+}
+
+func TestNameCollision(t *testing.T) {
+	dir := writePkg(t, miniHead+`
+func addA(c *Console) error {
+	aV, err := widgets.NewSelect(c.Gui, aPanel, "", nil)
+	aV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: func(_ *gocui.Gui, _ *gocui.View) error {
+			if a.b { return showNext(c, bPanel) }
+			if a_b { return showNext(c, aPanel) }
+			return nil
+		},
+	}
+	c.AddElement(aPanel, aV)
+	return err
+}`)
+	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{}
+	for _, v := range f.Vars {
+		names[v.Go] = v.Name
+	}
+	if names["a.b"] != "a_b" || names["a_b"] != "a_b_2" {
+		t.Errorf("names = %v", names)
+	}
+}
+
+func TestUnresolved(t *testing.T) {
+	dir := writePkg(t, miniHead+`
+func addA(c *Console) error {
+	aV, err := widgets.NewSelect(c.Gui, aPanel, "", nil)
+	aV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: func(_ *gocui.Gui, _ *gocui.View) error { return showNext(c, pick()) },
+	}
+	c.AddElement(aPanel, aV)
+	return err
+}`)
+	_, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
+	if err == nil || !strings.Contains(err.Error(), "x.go:10") {
+		t.Errorf("err = %v, want unresolved at x.go:10", err)
+	}
+}
+
+// TestRealInstaller pins edges verified by reading the real source.
+func TestRealInstaller(t *testing.T) {
+	dir := os.Getenv("CONSOLE_DIR")
+	if dir == "" {
+		dir = filepath.Join(os.Getenv("HOME"), "harvester/harvester/pkg/installer/console")
+	}
+	if _, err := os.Stat(dir); err != nil {
+		t.Skip("installer source not found; set CONSOLE_DIR")
+	}
+	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext", Fixed: []string{"alreadyInstalled"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Coverage.Reached != f.Coverage.Total || f.Coverage.Total == 0 {
+		t.Errorf("coverage %d/%d missed=%v", f.Coverage.Reached, f.Coverage.Total, f.Coverage.Missed)
+	}
+	has := func(from, trig, to string) bool {
+		for _, e := range f.Edges {
+			if e.From == from && e.Trigger == trig {
+				for _, x := range e.To {
+					if x == to {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	for _, w := range [][3]string{
+		{"askCreatePanel", "Enter", "askRolePanel"},
+		{"askCreatePanel", "Enter", "passwordPanel"},
+		{"askInterfacePanel", "Enter", "askVlanIDPanel"},
+		{"confirmInstallPanel", "Enter", "installPanel"},
+		{"askNetworkTypePanel", "Enter", "askNetworkTypePanel"},
+	} {
+		if !has(w[0], w[1], w[2]) {
+			t.Errorf("missing edge %v", w)
+		}
+	}
+	mode := f.VarByName("config_Install_Mode")
+	if mode == nil || !mode.Fixed || mode.Kind != "enum" ||
+		!strings.Contains(strings.Join(mode.Domain, ","), "ModeCreate") ||
+		!strings.Contains(strings.Join(mode.Domain, ","), "ModeJoin") {
+		t.Errorf("mode var = %+v", mode)
+	}
+}

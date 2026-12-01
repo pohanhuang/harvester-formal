@@ -1,0 +1,245 @@
+{
+  "vars": [
+    {
+      "name": "alreadyInstalled",
+      "go": "alreadyInstalled",
+      "kind": "bool",
+      "fixed": true
+    },
+    {
+      "name": "config_Automatic",
+      "go": "config.Automatic",
+      "kind": "bool",
+      "fixed": true
+    },
+    {
+      "name": "config_Install_Mode",
+      "go": "config.Install.Mode",
+      "kind": "enum",
+      "domain": [
+        "ModeJoin",
+        "OTHER"
+      ],
+      "fixed": true
+    },
+    {
+      "name": "pw_eq_empty",
+      "go": "pw == \"\"",
+      "kind": "bool",
+      "fixed": false
+    }
+  ],
+  "panels": [
+    {
+      "name": "askCreatePanel",
+      "pos": "console.go:41"
+    },
+    {
+      "name": "askRolePanel",
+      "pos": "console.go:55"
+    },
+    {
+      "name": "clusterNetworkPanel",
+      "pos": "console.go:68"
+    },
+    {
+      "name": "diskPanel",
+      "pos": "console.go:108"
+    },
+    {
+      "name": "installPanel",
+      "pos": "console.go:114"
+    },
+    {
+      "name": "passwordPanel",
+      "pos": "console.go:94"
+    }
+  ],
+  "init": [
+    {
+      "panel": "askCreatePanel",
+      "cond": {
+        "op": "true"
+      },
+      "pos": "console.go:23"
+    },
+    {
+      "panel": "installPanel",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Automatic"
+          }
+        ]
+      },
+      "pos": "console.go:25"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from": "askCreatePanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "var",
+        "var": "config_Install_Mode",
+        "val": "ModeJoin"
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:20"
+    },
+    {
+      "id": 2,
+      "from": "askCreatePanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "not",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "clusterNetworkPanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:38"
+    },
+    {
+      "id": 3,
+      "from": "askRolePanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "passwordPanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:49"
+    },
+    {
+      "id": 4,
+      "from": "askRolePanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "askCreatePanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:52"
+    },
+    {
+      "id": 5,
+      "from": "clusterNetworkPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "passwordPanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:61"
+    },
+    {
+      "id": 6,
+      "from": "clusterNetworkPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "askCreatePanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:65"
+    },
+    {
+      "id": 7,
+      "from": "passwordPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "not",
+        "args": [
+          {
+            "op": "var",
+            "var": "pw_eq_empty"
+          }
+        ]
+      },
+      "to": [
+        "diskPanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:83"
+    },
+    {
+      "id": 8,
+      "from": "passwordPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "var",
+        "var": "config_Install_Mode",
+        "val": "ModeJoin"
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:88"
+    },
+    {
+      "id": 9,
+      "from": "passwordPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "not",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "clusterNetworkPanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:90"
+    },
+    {
+      "id": 10,
+      "from": "diskPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "installPanel"
+      ],
+      "dynamic": false,
+      "pos": "console.go:104"
+    }
+  ],
+  "coverage": {
+    "total": 10,
+    "reached": 10,
+    "missed": []
+  }
+}
