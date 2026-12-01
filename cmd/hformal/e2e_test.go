@@ -55,13 +55,13 @@ func hformal(t *testing.T, args ...string) (int, string) {
 	return code, buf.String()
 }
 
+const fixtureConfig = `{"dir": "src", "entry": "layoutInstall", "nav": "showNext", "fixed": ["alreadyInstalled"]}`
+
 func analyzeCheck(t *testing.T, edit func(string) string) (int, string) {
 	t.Helper()
 	src, out := setup(t, edit)
-	if code, s := hformal(t, "analyze", src, "--entry", "layoutInstall", "--nav", "showNext", "--fixed", "alreadyInstalled", "-o", out); code != 0 {
-		t.Fatalf("analyze exit %d:\n%s", code, s)
-	}
-	return hformal(t, "check", out)
+	os.WriteFile(filepath.Join(out, "hformal.json"), []byte(fixtureConfig), 0o644)
+	return hformal(t, "check", out, "--src", filepath.Dir(src))
 }
 
 func TestFixturePasses(t *testing.T) {
@@ -98,6 +98,22 @@ func TestJoinViolation(t *testing.T) {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q:\n%s", want, s)
 		}
+	}
+}
+
+func TestMissingConfig(t *testing.T) {
+	code, s := hformal(t, "check", t.TempDir(), "--src", t.TempDir())
+	if code != 1 || !strings.Contains(s, "hformal.json") {
+		t.Errorf("exit %d:\n%s", code, s)
+	}
+}
+
+func TestMissingSourceDir(t *testing.T) {
+	out := t.TempDir()
+	os.WriteFile(filepath.Join(out, "hformal.json"), []byte(`{"dir": "nope", "entry": "layoutInstall", "nav": "showNext"}`), 0o644)
+	code, s := hformal(t, "analyze", out, "--src", t.TempDir())
+	if code != 1 || !strings.Contains(s, "--src") {
+		t.Errorf("exit %d:\n%s", code, s)
 	}
 }
 

@@ -1,15 +1,16 @@
 COMPONENT ?= installer
-INSTALLER_DIR ?= $(HOME)/harvester/harvester/pkg/installer/console
+# Source root; specs/<component>/hformal.json "dir" is relative to it.
+SRC ?= $(HOME)/harvester/harvester
 
-# Per-component analyze flags.
-installer_ARGS = $(INSTALLER_DIR) --entry layoutInstall --nav showNext --fixed alreadyInstalled
+.PHONY: build analyze check test
+build:
+	go build -o bin/hformal ./cmd/hformal
 
-.PHONY: analyze check test
-analyze:
-	go run ./cmd/hformal analyze $($(COMPONENT)_ARGS) -o specs/$(COMPONENT)
+analyze: build
+	bin/hformal analyze specs/$(COMPONENT) --src $(SRC)
 
-check: analyze
-	go run ./cmd/hformal check specs/$(COMPONENT)
+check: build
+	bin/hformal check specs/$(COMPONENT) --src $(SRC)
 
 test:
 	go test ./...

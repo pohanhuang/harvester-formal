@@ -4,18 +4,31 @@ Go TUI source → TLA+ → TLC. Statically extracts the Harvester installer's
 panel navigation (go/parser + go/ast; the TUI is never run), generates a TLA+
 model, model-checks it, and prints any counterexample with Go `file:line`.
 
-```
-make check COMPONENT=installer        # analyze + TLC
-make test                             # unit + e2e (fixture) tests
-```
+## Run
 
 ```
-hformal analyze <pkg-dir> --entry layoutInstall --nav showNext [--fixed a,b] -o specs/installer
-hformal check specs/installer
+make build                                   # → bin/hformal
+bin/hformal check specs/installer --src ~/harvester/harvester
 ```
+
+or `make check COMPONENT=installer SRC=~/harvester/harvester` (build + check),
+or `go install ./cmd/hformal` and run `hformal check ...` from anywhere.
+
+```
+hformal analyze <spec-dir> [--src <source-root>]   # writes flow.json + Transitions.tla
+hformal check   <spec-dir> [--src <source-root>]   # analyze, then TLC
+```
+
+`<spec-dir>/hformal.json`:
+
+```json
+{ "dir": "pkg/installer/console", "entry": "layoutInstall", "nav": "showNext", "fixed": ["alreadyInstalled"] }
+```
+
+`dir` is relative to `--src` (default `$HFORMAL_SRC`, else the current dir).
+Exit codes: 0 ok, 1 tool error / unreached nav site, 2 TLC violation.
 
 Needs Go and Java. TLC jar: `$TLA2TOOLS`, default `~/hack-tla+/tla2tools.jar`.
-Installer source: `INSTALLER_DIR`, default `~/harvester/harvester/pkg/installer/console`.
 
 ## How it works
 
@@ -40,6 +53,7 @@ Installer source: `INSTALLER_DIR`, default `~/harvester/harvester/pkg/installer/
 | file | |
 |---|---|
 | `Properties.tla` | hand-written: Terminal, invariants |
+| `hformal.json` | hand-written: source dir, entry, nav, fixed idents |
 | `MC.cfg` | TLC config |
 | `flow.json` | generated |
 | `Transitions.tla` | generated, DO NOT EDIT |

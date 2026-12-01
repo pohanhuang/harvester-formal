@@ -1,7 +1,10 @@
 // hformal: Go TUI source → TLA+ → TLC.
 //
-//	hformal analyze <pkg-dir> --entry layoutInstall --nav showNext [--fixed a,b] -o specs/installer
-//	hformal check specs/installer
+//	hformal analyze <spec-dir> [--src <source-root>]   # hformal.json → flow.json + Transitions.tla
+//	hformal check   <spec-dir> [--src <source-root>]   # analyze, then run TLC
+//
+// <spec-dir>/hformal.json: {"dir", "entry", "nav", "fixed"}; dir is relative
+// to --src (default $HFORMAL_SRC, else the current directory).
 package main
 
 import (
@@ -20,25 +23,47 @@ import (
 )
 
 const usage = `usage:
-  hformal analyze <pkg-dir> --entry <func> --nav <func> [--fixed a,b] -o <spec-dir>
-  hformal check <spec-dir>`
+  hformal analyze <spec-dir> [--src <source-root>]
+  hformal check   <spec-dir> [--src <source-root>]`
+
+type config struct {
+	Dir   string   `json:"dir"`
+	Entry string   `json:"entry"`
+	Nav   string   `json:"nav"`
+	Fixed []string `json:"fixed"`
+}
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 // run returns 0 ok, 1 usage/tool error or missed nav sites, 2 TLC violation.
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 {
+	if len(args) == 0 || (args[0] != "analyze" && args[0] != "check") {
 		fmt.Fprintln(stderr, usage)
 		return 1
 	}
-	switch args[0] {
-	case "analyze":
-		return analyze(args[1:], stdout, stderr)
-	case "check":
-		return check(args[1:], stdout, stderr)
+	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	srcDefault := os.Getenv("HFORMAL_SRC")
+	if srcDefault == "" {
+		srcDefault = "."
 	}
-	fmt.Fprintln(stderr, usage)
-	return 1
+	src := fs.String("src", srcDefault, "source root that hformal.json's dir is relative to (env HFORMAL_SRC)")
+	spec, rest := splitPositional(args[1:])
+	if err := fs.Parse(rest); err != nil {
+		return 1
+	}
+	if spec == "" {
+		spec = fs.Arg(0)
+	}
+	if spec == "" {
+		fmt.Fprintln(stderr, usage)
+		return 1
+	}
+	f, code := analyze(spec, *src, stdout, stderr)
+	if code != 0 || args[0] == "analyze" {
+		return code
+	}
+	return check(spec, f, stdout, stderr)
 }
 
 // splitPositional lets the positional dir appear before or after the flags.
@@ -49,47 +74,51 @@ func splitPositional(args []string) (string, []string) {
 	return "", args
 }
 
-func analyze(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	entry := fs.String("entry", "layoutInstall", "entry func; its initPanel assignments are Init")
-	nav := fs.String("nav", "showNext", "navigation func; its last panel arg gets focus")
-	fixed := fs.String("fixed", "", "comma-separated idents whose atoms are fixed in Init")
-	out := fs.String("o", "", "spec output dir")
-	dir, rest := splitPositional(args)
-	if err := fs.Parse(rest); err != nil {
-		return 1
+func loadConfig(spec string) (*config, error) {
+	p := filepath.Join(spec, "hformal.json")
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return nil, err
 	}
-	if dir == "" {
-		dir = fs.Arg(0)
+	var c config
+	if err := json.Unmarshal(b, &c); err != nil {
+		return nil, fmt.Errorf("%s: %v", p, err)
 	}
-	if dir == "" || *out == "" {
-		fmt.Fprintln(stderr, usage)
-		return 1
+	if c.Dir == "" || c.Entry == "" || c.Nav == "" {
+		return nil, fmt.Errorf("%s: dir, entry and nav are required", p)
 	}
-	o := analyzer.Options{Entry: *entry, Nav: *nav}
-	if *fixed != "" {
-		o.Fixed = strings.Split(*fixed, ",")
-	}
-	f, err := analyzer.Analyze(dir, o)
+	return &c, nil
+}
+
+func analyze(spec, src string, stdout, stderr io.Writer) (*model.Flow, int) {
+	c, err := loadConfig(spec)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
-		return 1
+		return nil, 1
 	}
-	src, err := tla.Render(f)
+	dir := c.Dir
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(src, dir)
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		fmt.Fprintf(stderr, "source dir %s not found (set --src or HFORMAL_SRC to the source root)\n", dir)
+		return nil, 1
+	}
+	f, err := analyzer.Analyze(dir, analyzer.Options{Entry: c.Entry, Nav: c.Nav, Fixed: c.Fixed})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
-		return 1
+		return nil, 1
+	}
+	out, err := tla.Render(f)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return nil, 1
 	}
 	js, _ := json.MarshalIndent(f, "", "  ")
-	if err := os.MkdirAll(*out, 0o755); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	for name, b := range map[string][]byte{"flow.json": append(js, '\n'), "Transitions.tla": src} {
-		if err := os.WriteFile(filepath.Join(*out, name), b, 0o644); err != nil {
+	for name, b := range map[string][]byte{"flow.json": append(js, '\n'), "Transitions.tla": out} {
+		if err := os.WriteFile(filepath.Join(spec, name), b, 0o644); err != nil {
 			fmt.Fprintln(stderr, err)
-			return 1
+			return nil, 1
 		}
 	}
 	fixedN := 0
@@ -98,34 +127,20 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 			fixedN++
 		}
 	}
+	fmt.Fprintf(stdout, "source: %s\n", dir)
 	fmt.Fprintf(stdout, "panels=%d edges=%d vars=%d (fixed %d) init=%d\n", len(f.Panels), len(f.Edges), len(f.Vars), fixedN, len(f.Init))
-	fmt.Fprintf(stdout, "%s call sites reached: %d/%d\n", *nav, f.Coverage.Reached, f.Coverage.Total)
+	fmt.Fprintf(stdout, "%s call sites reached: %d/%d\n", c.Nav, f.Coverage.Reached, f.Coverage.Total)
 	for _, m := range f.Coverage.Missed {
 		fmt.Fprintf(stdout, "  NOT REACHED: %s\n", m)
 	}
 	if len(f.Coverage.Missed) > 0 {
-		return 1
+		return nil, 1
 	}
-	return 0
+	return f, 0
 }
 
-func check(args []string, stdout, stderr io.Writer) int {
-	if len(args) != 1 {
-		fmt.Fprintln(stderr, usage)
-		return 1
-	}
-	dir := args[0]
-	b, err := os.ReadFile(filepath.Join(dir, "flow.json"))
-	if err != nil {
-		fmt.Fprintf(stderr, "%v (run hformal analyze first)\n", err)
-		return 1
-	}
-	var f model.Flow
-	if err := json.Unmarshal(b, &f); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	r, err := tlc.Run(dir, &f, tlc.DefaultJar())
+func check(spec string, f *model.Flow, stdout, stderr io.Writer) int {
+	r, err := tlc.Run(spec, f, tlc.DefaultJar())
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
