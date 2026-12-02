@@ -1,0 +1,32 @@
+name: formal
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * *" # catch harvester source changes
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      TLA2TOOLS: ${{ github.workspace }}/tla2tools.jar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: harvester/harvester
+          path: harvester
+          fetch-depth: 1
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Download TLC
+        run: curl -fsSL -o "$TLA2TOOLS" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+      - run: make test
+      - name: Check installer model against harvester source
+        run: make check COMPONENT=installer SRC="$GITHUB_WORKSPACE/harvester"
