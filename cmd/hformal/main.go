@@ -20,6 +20,7 @@ import (
 	"github.com/harvester/harvester-formal/internal/installer/model"
 	"github.com/harvester/harvester-formal/internal/installer/tla"
 	"github.com/harvester/harvester-formal/internal/installer/tlc"
+	"github.com/harvester/harvester-formal/specs"
 )
 
 const usage = `usage:
@@ -59,11 +60,43 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, usage)
 		return 1
 	}
+	if st, err := os.Stat(spec); err != nil || !st.IsDir() {
+		if spec, err = extractBuiltin(spec); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		defer os.RemoveAll(filepath.Dir(spec))
+	}
 	f, code := analyze(spec, *src, stdout, stderr)
 	if code != 0 || args[0] == "analyze" {
 		return code
 	}
 	return check(spec, f, stdout, stderr)
+}
+
+// extractBuiltin copies the embedded specs/<name> into a temp dir, so
+// `hformal check installer` works from a bare `go install`.
+func extractBuiltin(name string) (string, error) {
+	files, err := specs.FS.ReadDir(name)
+	if err != nil {
+		return "", fmt.Errorf("%s: not a directory and not a built-in component", name)
+	}
+	// the generated <name>.tla takes the dir name, so keep the component name.
+	root, err := os.MkdirTemp("", "hformal-")
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(root, name)
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return "", err
+	}
+	for _, f := range files {
+		b, _ := specs.FS.ReadFile(name + "/" + f.Name())
+		if err := os.WriteFile(filepath.Join(dir, f.Name()), b, 0o644); err != nil {
+			return "", err
+		}
+	}
+	return dir, nil
 }
 
 // splitPositional lets the positional dir appear before or after the flags.

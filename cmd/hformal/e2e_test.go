@@ -155,3 +155,11 @@ func TestTextChangeViolates(t *testing.T) {
 		}
 	}
 }
+
+// A bare binary runs the embedded component; it fails only on the missing source dir.
+func TestBuiltinComponent(t *testing.T) {
+	code, s := hformal(t, "analyze", "installer", "--src", t.TempDir())
+	if code != 1 || !strings.Contains(s, "--src") {
+		t.Errorf("exit %d:\n%s", code, s)
+	}
+}
