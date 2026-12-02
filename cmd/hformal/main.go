@@ -1,6 +1,6 @@
 // hformal: Go TUI source → TLA+ → TLC.
 //
-//	hformal analyze <spec-dir> [--src <source-root>]   # hformal.json → flow.json + TUI.tla
+//	hformal analyze <spec-dir> [--src <source-root>]   # hformal.json → flow.json + <dir>.tla
 //	hformal check   <spec-dir> [--src <source-root>]   # analyze, then run TLC
 //
 // <spec-dir>/hformal.json: {"dir", "entry", "nav", "fixed"}; dir is relative
@@ -109,13 +109,13 @@ func analyze(spec, src string, stdout, stderr io.Writer) (*model.Flow, int) {
 		fmt.Fprintln(stderr, err)
 		return nil, 1
 	}
-	out, err := tla.Render(f)
+	out, err := tla.Render(f, filepath.Base(filepath.Clean(spec)))
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return nil, 1
 	}
 	js, _ := json.MarshalIndent(f, "", "  ")
-	for name, b := range map[string][]byte{"flow.json": append(js, '\n'), "TUI.tla": out} {
+	for name, b := range map[string][]byte{"flow.json": append(js, '\n'), filepath.Base(filepath.Clean(spec)) + ".tla": out} {
 		if err := os.WriteFile(filepath.Join(spec, name), b, 0o644); err != nil {
 			fmt.Fprintln(stderr, err)
 			return nil, 1

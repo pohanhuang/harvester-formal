@@ -25,11 +25,11 @@ func fixtureFlow(t *testing.T) *model.Flow {
 }
 
 func TestGolden(t *testing.T) {
-	got, err := Render(fixtureFlow(t))
+	got, err := Render(fixtureFlow(t), "installer")
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden := "testdata/TUI.golden.tla"
+	golden := "testdata/installer.golden.tla"
 	if *update {
 		os.MkdirAll("testdata", 0o755)
 		os.WriteFile(golden, got, 0o644)
@@ -57,13 +57,13 @@ func TestSANY(t *testing.T) {
 	if _, err := exec.LookPath("java"); err != nil {
 		t.Skip("java not found")
 	}
-	out, err := Render(fixtureFlow(t))
+	out, err := Render(fixtureFlow(t), "installer")
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "TUI.tla"), out, 0o644)
-	cmd := exec.Command("java", "-cp", jar(), "tla2sany.SANY", "TUI.tla")
+	os.WriteFile(filepath.Join(dir, "installer.tla"), out, 0o644)
+	cmd := exec.Command("java", "-cp", jar(), "tla2sany.SANY", "installer.tla")
 	cmd.Dir = dir
 	res, _ := cmd.CombinedOutput()
 	if s := strings.ToLower(string(res)); strings.Contains(s, "error") || !strings.Contains(s, "semantic processing") {
@@ -79,7 +79,7 @@ func TestInitOverride(t *testing.T) {
 			{Panel: "installPanel", Cond: &model.Cond{Op: "var", Var: "v"}},
 		},
 	}
-	out, err := Render(f)
+	out, err := Render(f, "installer")
 	if err != nil {
 		t.Fatal(err)
 	}

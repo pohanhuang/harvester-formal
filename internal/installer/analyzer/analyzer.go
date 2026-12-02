@@ -53,6 +53,8 @@ type analyzer struct {
 	inits    []initCase
 	allNav   []token.Pos
 	reached  map[token.Pos]bool
+	strs     map[string]string                     // package-level string consts
+	text     map[string]map[string]map[string]bool // kind -> panel -> strings
 }
 
 // binding is a call argument bound to a closure/func parameter.
@@ -78,7 +80,7 @@ func Analyze(dir string, o Options) (*model.Flow, error) {
 		o: o, fset: token.NewFileSet(), panels: map[string]bool{}, panelPos: map[string]token.Pos{},
 		funcs: map[string]*ast.FuncDecl{}, methods: map[string]*ast.FuncDecl{},
 		closures: map[*ast.FuncDecl]map[string][]*ast.FuncLit{}, seen: map[string]bool{},
-		reached: map[token.Pos]bool{},
+		reached: map[token.Pos]bool{}, strs: map[string]string{}, text: map[string]map[string]map[string]bool{},
 	}
 	a.reg = newRegistry(a.fset, o.Fixed)
 	if err := a.load(dir); err != nil {
@@ -97,6 +99,7 @@ func Analyze(dir string, o Options) (*model.Flow, error) {
 	}
 	for _, fd := range a.sortedDecls() {
 		a.collectTriggers(fd)
+		a.collectText(fd)
 	}
 	return a.flow()
 }
@@ -146,7 +149,13 @@ func (a *analyzer) load(dir string) error {
 					continue
 				}
 				for _, s := range d.Specs {
-					for _, id := range s.(*ast.ValueSpec).Names {
+					vs := s.(*ast.ValueSpec)
+					for i, id := range vs.Names {
+						if i < len(vs.Values) {
+							if bl, ok := vs.Values[i].(*ast.BasicLit); ok && bl.Kind == token.STRING {
+								a.strs[id.Name], _ = strconv.Unquote(bl.Value)
+							}
+						}
 						a.reg.consts[id.Name] = true
 						if strings.HasSuffix(id.Name, "Panel") {
 							a.panels[id.Name] = true
@@ -607,6 +616,7 @@ func (a *analyzer) flow() (*model.Flow, error) {
 		f.Panels = append(f.Panels, model.Panel{Name: p, Pos: pos})
 	}
 	sort.Slice(f.Panels, func(i, j int) bool { return f.Panels[i].Name < f.Panels[j].Name })
+	f.Titles, f.Labels, f.Contents = a.texts("title"), a.texts("label"), a.texts("content")
 	f.Coverage = model.Coverage{Total: len(a.allNav), Missed: []string{}}
 	for _, p := range a.allNav {
 		if a.reached[p] {
@@ -705,4 +715,105 @@ func appendUniq(s []string, v string) []string {
 		}
 	}
 	return append(s, v)
+}
+
+// str resolves a string literal or a package-level string const.
+func (a *analyzer) str(e ast.Expr) (string, bool) {
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		if e.Kind == token.STRING {
+			s, err := strconv.Unquote(e.Value)
+			return s, err == nil
+		}
+	case *ast.Ident:
+		s, ok := a.strs[e.Name]
+		return s, ok
+	}
+	return "", false // shortcut: dynamic text (Sprintf, vars) is not tracked
+}
+
+func (a *analyzer) addText(kind, panel string, e ast.Expr) {
+	s, ok := a.str(e)
+	if !ok || s == "" {
+		return
+	}
+	if a.text[kind] == nil {
+		a.text[kind] = map[string]map[string]bool{}
+	}
+	if a.text[kind][panel] == nil {
+		a.text[kind][panel] = map[string]bool{}
+	}
+	a.text[kind][panel][s] = true
+}
+
+func (a *analyzer) texts(kind string) map[string][]string {
+	out := map[string][]string{}
+	for p, set := range a.text[kind] {
+		for s := range set {
+			out[p] = append(out[p], s)
+		}
+		sort.Strings(out[p])
+	}
+	return out
+}
+
+// collectText records static text per panel: input labels (NewInput/NewDropDown),
+// page titles (setContentByName(titlePanel, X) inside a panel's PreShow), and
+// content of any other panel (setContentByName(P, X), or V.SetContent(X) for
+// V := widgets.NewPanel(g, P)).
+func (a *analyzer) collectText(fd *ast.FuncDecl) {
+	owners := map[string]string{} // view var -> panel const
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		as, ok := n.(*ast.AssignStmt)
+		if !ok || len(as.Rhs) != 1 {
+			return true
+		}
+		call, ok := as.Rhs[0].(*ast.CallExpr)
+		if !ok || len(call.Args) < 2 {
+			return true
+		}
+		name, _ := callName(call)
+		p, ok := call.Args[1].(*ast.Ident)
+		if !ok || !a.panels[p.Name] || !strings.HasPrefix(name, "New") {
+			return true
+		}
+		owners[lastName(as.Lhs[0])] = p.Name
+		if (name == "NewInput" || name == "NewDropDown") && len(call.Args) > 2 {
+			a.addText("label", p.Name, call.Args[2])
+		}
+		return true
+	})
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.CallExpr:
+			name, _ := callName(n)
+			if sel, ok := n.Fun.(*ast.SelectorExpr); ok && name == "SetContent" && len(n.Args) == 1 {
+				if p := owners[lastName(sel.X)]; p != "" {
+					a.addText("content", p, n.Args[0])
+				}
+			}
+			if name == "setContentByName" && len(n.Args) == 2 {
+				if p, ok := n.Args[0].(*ast.Ident); ok && a.panels[p.Name] && p.Name != "titlePanel" {
+					a.addText("content", p.Name, n.Args[1])
+				}
+			}
+		case *ast.AssignStmt:
+			sel, ok := n.Lhs[0].(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "PreShow" || len(n.Rhs) != 1 || owners[lastName(sel.X)] == "" {
+				return true
+			}
+			owner := owners[lastName(sel.X)]
+			ast.Inspect(n.Rhs[0], func(m ast.Node) bool {
+				if c, ok := m.(*ast.CallExpr); ok && len(c.Args) == 2 {
+					if name, _ := callName(c); name == "setContentByName" {
+						if p, ok := c.Args[0].(*ast.Ident); ok && p.Name == "titlePanel" {
+							a.addText("title", owner, c.Args[1])
+						}
+					}
+				}
+				return true
+			})
+		}
+		return true
+	})
 }

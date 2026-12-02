@@ -1705,21 +1705,29 @@
             "var": "nextPanel_eq_empty"
           },
           {
+            "op": "var",
+            "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "len_options_eq_0"
+                "var": "installModeOnly"
               }
             ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 43,
@@ -1733,21 +1741,29 @@
             "var": "nextPanel_eq_empty"
           },
           {
+            "op": "var",
+            "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "len_options_eq_0"
+                "var": "installModeOnly"
               }
             ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 44,
@@ -1762,21 +1778,29 @@
             "val": "RoleWitness"
           },
           {
+            "op": "var",
+            "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "len_options_eq_0"
+                "var": "installModeOnly"
               }
             ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 45,
@@ -1791,59 +1815,93 @@
             "val": "RoleWitness"
           },
           {
+            "op": "var",
+            "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "len_options_eq_0"
+                "var": "installModeOnly"
               }
             ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 46,
       "from": "persistentSizePanel",
       "trigger": "Down",
       "cond": {
-        "op": "not",
+        "op": "and",
         "args": [
           {
             "op": "var",
             "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "installModeOnly"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 47,
       "from": "persistentSizePanel",
       "trigger": "Enter",
       "cond": {
-        "op": "not",
+        "op": "and",
         "args": [
           {
             "op": "var",
             "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "installModeOnly"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 48,
@@ -1857,21 +1915,29 @@
             "var": "config_Install_SkipLonghornDefaultDisk"
           },
           {
+            "op": "var",
+            "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "len_options_eq_0"
+                "var": "installModeOnly"
               }
             ]
           }
         ]
       },
       "to": [
-        "wipeDisksPanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:711"
+      "pos": "install_panels.go:699"
     },
     {
       "id": 49,
@@ -1885,6 +1951,98 @@
             "var": "config_Install_SkipLonghornDefaultDisk"
           },
           {
+            "op": "var",
+            "var": "len_options_eq_0"
+          },
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "installModeOnly"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "askCreatePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:699"
+    },
+    {
+      "id": 50,
+      "from": "wipeDisksPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "installModeOnly"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "askCreatePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:699"
+    },
+    {
+      "id": 51,
+      "from": "wipeDisksPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "diskConfirmed"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "installModeOnly"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "askCreatePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:699"
+    },
+    {
+      "id": 52,
+      "from": "dataDiskPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "nextPanel_eq_empty"
+          },
+          {
             "op": "not",
             "args": [
               {
@@ -1902,7 +2060,187 @@
       "pos": "install_panels.go:711"
     },
     {
-      "id": 50,
+      "id": 53,
+      "from": "dataDiskPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "nextPanel_eq_empty"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "len_options_eq_0"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 54,
+      "from": "diskPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_Install_Role",
+            "val": "RoleWitness"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "len_options_eq_0"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 55,
+      "from": "diskPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_Install_Role",
+            "val": "RoleWitness"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "len_options_eq_0"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 56,
+      "from": "persistentSizePanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "not",
+        "args": [
+          {
+            "op": "var",
+            "var": "len_options_eq_0"
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 57,
+      "from": "persistentSizePanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "not",
+        "args": [
+          {
+            "op": "var",
+            "var": "len_options_eq_0"
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 58,
+      "from": "skipLonghornDefaultDiskPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_Install_SkipLonghornDefaultDisk"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "len_options_eq_0"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 59,
+      "from": "skipLonghornDefaultDiskPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_Install_SkipLonghornDefaultDisk"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "len_options_eq_0"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "wipeDisksPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:711"
+    },
+    {
+      "id": 60,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Down",
       "cond": {
@@ -1921,7 +2259,7 @@
       "pos": "install_panels.go:749"
     },
     {
-      "id": 51,
+      "id": 61,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Enter",
       "cond": {
@@ -1940,7 +2278,7 @@
       "pos": "install_panels.go:749"
     },
     {
-      "id": 52,
+      "id": 62,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "OnSelect",
       "cond": {
@@ -1959,7 +2297,7 @@
       "pos": "install_panels.go:749"
     },
     {
-      "id": 53,
+      "id": 63,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Down",
       "cond": {
@@ -1991,7 +2329,7 @@
       "pos": "install_panels.go:776"
     },
     {
-      "id": 54,
+      "id": 64,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2023,7 +2361,7 @@
       "pos": "install_panels.go:776"
     },
     {
-      "id": 55,
+      "id": 65,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Down",
       "cond": {
@@ -2060,7 +2398,7 @@
       "pos": "install_panels.go:778"
     },
     {
-      "id": 56,
+      "id": 66,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2097,7 +2435,7 @@
       "pos": "install_panels.go:778"
     },
     {
-      "id": 57,
+      "id": 67,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Down",
       "cond": {
@@ -2130,7 +2468,7 @@
       "pos": "install_panels.go:780"
     },
     {
-      "id": 58,
+      "id": 68,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2163,7 +2501,7 @@
       "pos": "install_panels.go:780"
     },
     {
-      "id": 59,
+      "id": 69,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Up",
       "cond": {
@@ -2176,7 +2514,7 @@
       "pos": "install_panels.go:791"
     },
     {
-      "id": 60,
+      "id": 70,
       "from": "skipLonghornDefaultDiskPanel",
       "trigger": "Esc",
       "cond": {
@@ -2189,7 +2527,7 @@
       "pos": "install_panels.go:795"
     },
     {
-      "id": 61,
+      "id": 71,
       "from": "diskPanel",
       "trigger": "Down",
       "cond": {
@@ -2203,7 +2541,7 @@
       "pos": "install_panels.go:820"
     },
     {
-      "id": 62,
+      "id": 72,
       "from": "diskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2217,7 +2555,7 @@
       "pos": "install_panels.go:820"
     },
     {
-      "id": 63,
+      "id": 73,
       "from": "diskPanel",
       "trigger": "Down",
       "cond": {
@@ -2237,7 +2575,7 @@
       "pos": "install_panels.go:844"
     },
     {
-      "id": 64,
+      "id": 74,
       "from": "diskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2257,7 +2595,7 @@
       "pos": "install_panels.go:844"
     },
     {
-      "id": 65,
+      "id": 75,
       "from": "dataDiskPanel",
       "trigger": "Down",
       "cond": {
@@ -2271,7 +2609,7 @@
       "pos": "install_panels.go:877"
     },
     {
-      "id": 66,
+      "id": 76,
       "from": "dataDiskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2285,7 +2623,7 @@
       "pos": "install_panels.go:877"
     },
     {
-      "id": 67,
+      "id": 77,
       "from": "dataDiskPanel",
       "trigger": "OnSelect",
       "cond": {
@@ -2299,7 +2637,7 @@
       "pos": "install_panels.go:877"
     },
     {
-      "id": 68,
+      "id": 78,
       "from": "dataDiskPanel",
       "trigger": "Down",
       "cond": {
@@ -2318,7 +2656,7 @@
       "pos": "install_panels.go:896"
     },
     {
-      "id": 69,
+      "id": 79,
       "from": "dataDiskPanel",
       "trigger": "Enter",
       "cond": {
@@ -2337,7 +2675,7 @@
       "pos": "install_panels.go:896"
     },
     {
-      "id": 70,
+      "id": 80,
       "from": "dataDiskPanel",
       "trigger": "Up",
       "cond": {
@@ -2350,7 +2688,7 @@
       "pos": "install_panels.go:919"
     },
     {
-      "id": 71,
+      "id": 81,
       "from": "persistentSizePanel",
       "trigger": "Up",
       "cond": {
@@ -2364,7 +2702,7 @@
       "pos": "install_panels.go:960"
     },
     {
-      "id": 72,
+      "id": 82,
       "from": "persistentSizePanel",
       "trigger": "Up",
       "cond": {
@@ -2383,7 +2721,7 @@
       "pos": "install_panels.go:968"
     },
     {
-      "id": 73,
+      "id": 83,
       "from": "wipeDisksPanel",
       "trigger": "Up",
       "cond": {
@@ -2398,7 +2736,7 @@
       "pos": "install_panels.go:994"
     },
     {
-      "id": 74,
+      "id": 84,
       "from": "wipeDisksPanel",
       "trigger": "Up",
       "cond": {
@@ -2427,7 +2765,7 @@
       "pos": "install_panels.go:997"
     },
     {
-      "id": 75,
+      "id": 85,
       "from": "wipeDisksPanel",
       "trigger": "Up",
       "cond": {
@@ -2474,7 +2812,7 @@
       "pos": "install_panels.go:1001"
     },
     {
-      "id": 76,
+      "id": 86,
       "from": "wipeDisksPanel",
       "trigger": "Up",
       "cond": {
@@ -2531,7 +2869,7 @@
       "pos": "install_panels.go:1006"
     },
     {
-      "id": 77,
+      "id": 87,
       "from": "preflightCheckPanel",
       "trigger": "Enter",
       "cond": {
@@ -2550,7 +2888,7 @@
       "pos": "install_panels.go:1063"
     },
     {
-      "id": 78,
+      "id": 88,
       "from": "askCreatePanel",
       "trigger": "Enter",
       "cond": {
@@ -2565,7 +2903,7 @@
       "pos": "install_panels.go:1146"
     },
     {
-      "id": 79,
+      "id": 89,
       "from": "askCreatePanel",
       "trigger": "Enter",
       "cond": {
@@ -2599,7 +2937,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 80,
+      "id": 90,
       "from": "askRolePanel",
       "trigger": "Enter",
       "cond": {
@@ -2618,7 +2956,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 81,
+      "id": 91,
       "from": "dataDiskPanel",
       "trigger": "Esc",
       "cond": {
@@ -2631,7 +2969,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 82,
+      "id": 92,
       "from": "diskFatalPanel",
       "trigger": "Esc",
       "cond": {
@@ -2644,7 +2982,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 83,
+      "id": 93,
       "from": "diskPanel",
       "trigger": "Esc",
       "cond": {
@@ -2657,7 +2995,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 84,
+      "id": 94,
       "from": "diskPanel",
       "trigger": "Up",
       "cond": {
@@ -2670,7 +3008,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 85,
+      "id": 95,
       "from": "persistentSizePanel",
       "trigger": "Esc",
       "cond": {
@@ -2683,7 +3021,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 86,
+      "id": 96,
       "from": "wipeDisksPanel",
       "trigger": "Esc",
       "cond": {
@@ -2696,7 +3034,7 @@
       "pos": "install_panels.go:1165"
     },
     {
-      "id": 87,
+      "id": 97,
       "from": "askCreatePanel",
       "trigger": "Enter",
       "cond": {
@@ -2711,7 +3049,7 @@
       "pos": "install_panels.go:1175"
     },
     {
-      "id": 88,
+      "id": 98,
       "from": "askRolePanel",
       "trigger": "Esc",
       "cond": {
@@ -2724,7 +3062,7 @@
       "pos": "install_panels.go:1202"
     },
     {
-      "id": 89,
+      "id": 99,
       "from": "serverURLPanel",
       "trigger": "Enter",
       "cond": {
@@ -2757,7 +3095,7 @@
       "pos": "install_panels.go:1279"
     },
     {
-      "id": 90,
+      "id": 100,
       "from": "serverURLPanel",
       "trigger": "Enter",
       "cond": {
@@ -2776,7 +3114,7 @@
       "pos": "install_panels.go:1289"
     },
     {
-      "id": 91,
+      "id": 101,
       "from": "serverURLPanel",
       "trigger": "Esc",
       "cond": {
@@ -2789,7 +3127,7 @@
       "pos": "install_panels.go:1299"
     },
     {
-      "id": 92,
+      "id": 102,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -2844,7 +3182,7 @@
       "pos": "install_panels.go:1405"
     },
     {
-      "id": 93,
+      "id": 103,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -2903,7 +3241,7 @@
       "pos": "install_panels.go:1405"
     },
     {
-      "id": 94,
+      "id": 104,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -2935,7 +3273,7 @@
       "pos": "install_panels.go:1405"
     },
     {
-      "id": 95,
+      "id": 105,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -2995,7 +3333,7 @@
       "pos": "install_panels.go:1411"
     },
     {
-      "id": 96,
+      "id": 106,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -3059,7 +3397,7 @@
       "pos": "install_panels.go:1411"
     },
     {
-      "id": 97,
+      "id": 107,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -3100,7 +3438,7 @@
       "pos": "install_panels.go:1411"
     },
     {
-      "id": 98,
+      "id": 108,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -3160,7 +3498,7 @@
       "pos": "install_panels.go:1446"
     },
     {
-      "id": 99,
+      "id": 109,
       "from": "sshKeyPanel",
       "trigger": "Enter",
       "cond": {
@@ -3210,7 +3548,7 @@
       "pos": "install_panels.go:1461"
     },
     {
-      "id": 100,
+      "id": 110,
       "from": "sshKeyPanel",
       "trigger": "Esc",
       "cond": {
@@ -3223,7 +3561,7 @@
       "pos": "install_panels.go:1469"
     },
     {
-      "id": 101,
+      "id": 111,
       "from": "sshPasswordAuthPanel",
       "trigger": "Down",
       "cond": {
@@ -3236,7 +3574,7 @@
       "pos": "install_panels.go:1502"
     },
     {
-      "id": 102,
+      "id": 112,
       "from": "sshPasswordAuthPanel",
       "trigger": "Enter",
       "cond": {
@@ -3274,7 +3612,7 @@
       "pos": "install_panels.go:1502"
     },
     {
-      "id": 103,
+      "id": 113,
       "from": "sshPasswordAuthPanel",
       "trigger": "Enter",
       "cond": {
@@ -3307,7 +3645,7 @@
       "pos": "install_panels.go:1507"
     },
     {
-      "id": 104,
+      "id": 114,
       "from": "sshPasswordAuthPanel",
       "trigger": "Up",
       "cond": {
@@ -3320,7 +3658,7 @@
       "pos": "install_panels.go:1516"
     },
     {
-      "id": 105,
+      "id": 115,
       "from": "sshPasswordAuthPanel",
       "trigger": "Esc",
       "cond": {
@@ -3333,7 +3671,7 @@
       "pos": "install_panels.go:1520"
     },
     {
-      "id": 106,
+      "id": 116,
       "from": "tokenPanel",
       "trigger": "Enter",
       "cond": {
@@ -3352,7 +3690,7 @@
       "pos": "install_panels.go:1569"
     },
     {
-      "id": 107,
+      "id": 117,
       "from": "tokenPanel",
       "trigger": "Esc",
       "cond": {
@@ -3367,7 +3705,7 @@
       "pos": "install_panels.go:1577"
     },
     {
-      "id": 108,
+      "id": 118,
       "from": "tokenPanel",
       "trigger": "Esc",
       "cond": {
@@ -3387,7 +3725,7 @@
       "pos": "install_panels.go:1579"
     },
     {
-      "id": 109,
+      "id": 119,
       "from": "askCreatePanel",
       "trigger": "Enter",
       "cond": {
@@ -3426,7 +3764,7 @@
       "pos": "install_panels.go:1588"
     },
     {
-      "id": 110,
+      "id": 120,
       "from": "askRolePanel",
       "trigger": "Enter",
       "cond": {
@@ -3455,7 +3793,7 @@
       "pos": "install_panels.go:1588"
     },
     {
-      "id": 111,
+      "id": 121,
       "from": "clusterDNSPanel",
       "trigger": "Esc",
       "cond": {
@@ -3475,7 +3813,7 @@
       "pos": "install_panels.go:1588"
     },
     {
-      "id": 112,
+      "id": 122,
       "from": "clusterPodCIDRPanel",
       "trigger": "Esc",
       "cond": {
@@ -3495,7 +3833,7 @@
       "pos": "install_panels.go:1588"
     },
     {
-      "id": 113,
+      "id": 123,
       "from": "clusterPodCIDRPanel",
       "trigger": "Up",
       "cond": {
@@ -3515,7 +3853,7 @@
       "pos": "install_panels.go:1588"
     },
     {
-      "id": 114,
+      "id": 124,
       "from": "clusterServiceCIDRPanel",
       "trigger": "Esc",
       "cond": {
@@ -3535,193 +3873,7 @@
       "pos": "install_panels.go:1588"
     },
     {
-      "id": 115,
-      "from": "dataDiskPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "nextPanel_eq_empty"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 116,
-      "from": "dataDiskPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "nextPanel_eq_empty"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 117,
-      "from": "diskPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_Install_Role",
-            "val": "RoleWitness"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 118,
-      "from": "diskPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_Install_Role",
-            "val": "RoleWitness"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 119,
+      "id": 125,
       "from": "hostnamePanel",
       "trigger": "Esc",
       "cond": {
@@ -3734,255 +3886,6 @@
                 "op": "var",
                 "var": "config_Install_Mode",
                 "val": "ModeCreate"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 120,
-      "from": "hostnamePanel",
-      "trigger": "Up",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeCreate"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 121,
-      "from": "persistentSizePanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 122,
-      "from": "persistentSizePanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 123,
-      "from": "skipLonghornDefaultDiskPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_Install_SkipLonghornDefaultDisk"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 124,
-      "from": "skipLonghornDefaultDiskPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_Install_SkipLonghornDefaultDisk"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "mgmtNetwork_Method",
-                "val": "NetworkMethodStatic"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1588"
-    },
-    {
-      "id": 125,
-      "from": "wipeDisksPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
               }
             ]
           },
@@ -4006,21 +3909,18 @@
     },
     {
       "id": 126,
-      "from": "wipeDisksPanel",
-      "trigger": "Enter",
+      "from": "hostnamePanel",
+      "trigger": "Up",
       "cond": {
         "op": "and",
         "args": [
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
           {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "installModeOnly"
+                "var": "config_Install_Mode",
+                "val": "ModeCreate"
               }
             ]
           },
@@ -4162,29 +4062,18 @@
     },
     {
       "id": 133,
-      "from": "dataDiskPanel",
-      "trigger": "Down",
+      "from": "hostnamePanel",
+      "trigger": "Esc",
       "cond": {
         "op": "and",
         "args": [
-          {
-            "op": "var",
-            "var": "nextPanel_eq_empty"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
           {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "installModeOnly"
+                "var": "config_Install_Mode",
+                "val": "ModeCreate"
               }
             ]
           },
@@ -4203,29 +4092,18 @@
     },
     {
       "id": 134,
-      "from": "dataDiskPanel",
-      "trigger": "Enter",
+      "from": "hostnamePanel",
+      "trigger": "Up",
       "cond": {
         "op": "and",
         "args": [
-          {
-            "op": "var",
-            "var": "nextPanel_eq_empty"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
           {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "installModeOnly"
+                "var": "config_Install_Mode",
+                "val": "ModeCreate"
               }
             ]
           },
@@ -4244,552 +4122,186 @@
     },
     {
       "id": 135,
-      "from": "diskPanel",
+      "from": "askNetworkTypePanel",
       "trigger": "Down",
       "cond": {
         "op": "and",
         "args": [
           {
-            "op": "var",
-            "var": "config_Install_Role",
-            "val": "RoleWitness"
+            "op": "not",
+            "args": [
+              {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "var",
+                    "var": "selected",
+                    "val": "ipFamiliesDualStack"
+                  },
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "awaitingDualStackAck"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
+            "op": "not",
+            "args": [
+              {
+                "op": "or",
+                "args": [
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "err_eq_nil"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "msg_eq_empty"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "installModeOnly"
+                "var": "config_Install_Mode",
+                "val": "ModeCreate"
               }
             ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
           }
         ]
       },
       "to": [
-        "askInterfacePanel"
+        "hostnamePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1590"
+      "pos": "install_panels.go:1603"
     },
     {
       "id": 136,
-      "from": "diskPanel",
+      "from": "askNetworkTypePanel",
       "trigger": "Enter",
       "cond": {
         "op": "and",
         "args": [
           {
-            "op": "var",
-            "var": "config_Install_Role",
-            "val": "RoleWitness"
+            "op": "not",
+            "args": [
+              {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "var",
+                    "var": "selected",
+                    "val": "ipFamiliesDualStack"
+                  },
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "awaitingDualStackAck"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
+            "op": "not",
+            "args": [
+              {
+                "op": "or",
+                "args": [
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "err_eq_nil"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "msg_eq_empty"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "op": "not",
             "args": [
               {
                 "op": "var",
-                "var": "installModeOnly"
+                "var": "config_Install_Mode",
+                "val": "ModeCreate"
               }
             ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
           }
         ]
       },
       "to": [
-        "askInterfacePanel"
+        "hostnamePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1590"
+      "pos": "install_panels.go:1603"
     },
     {
       "id": 137,
-      "from": "hostnamePanel",
-      "trigger": "Esc",
+      "from": "clusterDNSPanel",
+      "trigger": "Down",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeCreate"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
+        "op": "true"
       },
       "to": [
-        "askInterfacePanel"
+        "hostnamePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1590"
+      "pos": "install_panels.go:1603"
     },
     {
       "id": 138,
-      "from": "hostnamePanel",
-      "trigger": "Up",
+      "from": "clusterDNSPanel",
+      "trigger": "Enter",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeCreate"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
+        "op": "true"
       },
       "to": [
-        "askInterfacePanel"
+        "hostnamePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1590"
+      "pos": "install_panels.go:1603"
     },
     {
       "id": 139,
-      "from": "persistentSizePanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1590"
-    },
-    {
-      "id": 140,
-      "from": "persistentSizePanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1590"
-    },
-    {
-      "id": 141,
-      "from": "skipLonghornDefaultDiskPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_Install_SkipLonghornDefaultDisk"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1590"
-    },
-    {
-      "id": 142,
-      "from": "skipLonghornDefaultDiskPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_Install_SkipLonghornDefaultDisk"
-          },
-          {
-            "op": "var",
-            "var": "len_options_eq_0"
-          },
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1590"
-    },
-    {
-      "id": 143,
-      "from": "wipeDisksPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1590"
-    },
-    {
-      "id": 144,
-      "from": "wipeDisksPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "diskConfirmed"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "installModeOnly"
-              }
-            ]
-          },
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askInterfacePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1590"
-    },
-    {
-      "id": 145,
-      "from": "askNetworkTypePanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "and",
-                "args": [
-                  {
-                    "op": "var",
-                    "var": "selected",
-                    "val": "ipFamiliesDualStack"
-                  },
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "awaitingDualStackAck"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "or",
-                "args": [
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "err_eq_nil"
-                      }
-                    ]
-                  },
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "msg_eq_empty"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeCreate"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "hostnamePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1603"
-    },
-    {
-      "id": 146,
-      "from": "askNetworkTypePanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "and",
-                "args": [
-                  {
-                    "op": "var",
-                    "var": "selected",
-                    "val": "ipFamiliesDualStack"
-                  },
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "awaitingDualStackAck"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "or",
-                "args": [
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "err_eq_nil"
-                      }
-                    ]
-                  },
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "msg_eq_empty"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeCreate"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "hostnamePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1603"
-    },
-    {
-      "id": 147,
-      "from": "clusterDNSPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "true"
-      },
-      "to": [
-        "hostnamePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1603"
-    },
-    {
-      "id": 148,
-      "from": "clusterDNSPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "true"
-      },
-      "to": [
-        "hostnamePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:1603"
-    },
-    {
-      "id": 149,
       "from": "dnsServersPanel",
       "trigger": "Esc",
       "cond": {
@@ -4802,7 +4314,7 @@
       "pos": "install_panels.go:1603"
     },
     {
-      "id": 150,
+      "id": 140,
       "from": "hostnamePanel",
       "trigger": "Enter",
       "cond": {
@@ -4816,7 +4328,7 @@
       "pos": "install_panels.go:1629"
     },
     {
-      "id": 151,
+      "id": 141,
       "from": "addrMaskPanel",
       "trigger": "Down",
       "cond": {
@@ -4829,7 +4341,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 152,
+      "id": 142,
       "from": "addrMaskPanel",
       "trigger": "Enter",
       "cond": {
@@ -4842,7 +4354,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 153,
+      "id": 143,
       "from": "addrMaskPanel",
       "trigger": "Up",
       "cond": {
@@ -4855,7 +4367,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 154,
+      "id": 144,
       "from": "addressPanel",
       "trigger": "Down",
       "cond": {
@@ -4868,7 +4380,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 155,
+      "id": 145,
       "from": "addressPanel",
       "trigger": "Enter",
       "cond": {
@@ -4881,7 +4393,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 156,
+      "id": 146,
       "from": "addressPanel",
       "trigger": "Up",
       "cond": {
@@ -4894,7 +4406,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 157,
+      "id": 147,
       "from": "askBondModePanel",
       "trigger": "Up",
       "cond": {
@@ -4907,7 +4419,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 158,
+      "id": 148,
       "from": "askInterfacePanel",
       "trigger": "Down",
       "cond": {
@@ -4920,7 +4432,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 159,
+      "id": 149,
       "from": "askInterfacePanel",
       "trigger": "Enter",
       "cond": {
@@ -4933,7 +4445,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 160,
+      "id": 150,
       "from": "askNetworkMethodPanel",
       "trigger": "Up",
       "cond": {
@@ -4946,7 +4458,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 161,
+      "id": 151,
       "from": "askVlanIDPanel",
       "trigger": "Down",
       "cond": {
@@ -4959,7 +4471,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 162,
+      "id": 152,
       "from": "askVlanIDPanel",
       "trigger": "Enter",
       "cond": {
@@ -4972,7 +4484,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 163,
+      "id": 153,
       "from": "askVlanIDPanel",
       "trigger": "Up",
       "cond": {
@@ -4985,7 +4497,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 164,
+      "id": 154,
       "from": "gatewayPanel",
       "trigger": "Down",
       "cond": {
@@ -4998,7 +4510,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 165,
+      "id": 155,
       "from": "gatewayPanel",
       "trigger": "Enter",
       "cond": {
@@ -5011,7 +4523,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 166,
+      "id": 156,
       "from": "gatewayPanel",
       "trigger": "Up",
       "cond": {
@@ -5024,7 +4536,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 167,
+      "id": 157,
       "from": "mtuPanel",
       "trigger": "Up",
       "cond": {
@@ -5037,7 +4549,7 @@
       "pos": "install_panels.go:1841"
     },
     {
-      "id": 168,
+      "id": 158,
       "from": "askNetworkTypePanel",
       "trigger": "Down",
       "cond": {
@@ -5099,7 +4611,7 @@
       "pos": "install_panels.go:1932"
     },
     {
-      "id": 169,
+      "id": 159,
       "from": "askNetworkTypePanel",
       "trigger": "Enter",
       "cond": {
@@ -5159,6 +4671,246 @@
       ],
       "dynamic": true,
       "pos": "install_panels.go:1932"
+    },
+    {
+      "id": 160,
+      "from": "addrMaskPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 161,
+      "from": "addressPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 162,
+      "from": "askBondModePanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 163,
+      "from": "askInterfacePanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 164,
+      "from": "askInterfacePanel",
+      "trigger": "Up",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 165,
+      "from": "askNetworkMethodPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 166,
+      "from": "askNetworkTypePanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 167,
+      "from": "askVlanIDPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 168,
+      "from": "gatewayPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
+    },
+    {
+      "id": 169,
+      "from": "mtuPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "alreadyInstalled"
+          },
+          {
+            "op": "var",
+            "var": "config_Install_Mode",
+            "val": "ModeJoin"
+          }
+        ]
+      },
+      "to": [
+        "askRolePanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:1952"
     },
     {
       "id": 170,
@@ -5172,17 +4924,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 171,
@@ -5196,17 +4953,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 172,
@@ -5220,17 +4982,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 173,
@@ -5244,17 +5011,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 174,
@@ -5268,17 +5040,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 175,
@@ -5292,17 +5069,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 176,
@@ -5316,17 +5098,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 177,
@@ -5340,17 +5127,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 178,
@@ -5364,17 +5156,22 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 179,
@@ -5388,478 +5185,193 @@
             "var": "alreadyInstalled"
           },
           {
-            "op": "var",
-            "var": "config_Install_Mode",
-            "val": "ModeJoin"
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_Install_Mode",
+                "val": "ModeJoin"
+              }
+            ]
           }
         ]
       },
       "to": [
-        "askRolePanel"
+        "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1952"
+      "pos": "install_panels.go:1954"
     },
     {
       "id": 180,
-      "from": "addrMaskPanel",
-      "trigger": "Esc",
+      "from": "askBondModePanel",
+      "trigger": "Down",
       "cond": {
-        "op": "and",
+        "op": "not",
         "args": [
           {
             "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
+            "var": "mgmtNetwork_Method",
+            "val": "NetworkMethodStatic"
           }
         ]
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkMethodPanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2065"
     },
     {
       "id": 181,
-      "from": "addressPanel",
-      "trigger": "Esc",
+      "from": "askBondModePanel",
+      "trigger": "Enter",
       "cond": {
-        "op": "and",
+        "op": "not",
         "args": [
           {
             "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
+            "var": "mgmtNetwork_Method",
+            "val": "NetworkMethodStatic"
           }
         ]
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkMethodPanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2065"
     },
     {
       "id": 182,
       "from": "askBondModePanel",
-      "trigger": "Esc",
+      "trigger": "Down",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
-          }
-        ]
+        "op": "var",
+        "var": "mgmtNetwork_Method",
+        "val": "NetworkMethodStatic"
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkMethodPanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2067"
     },
     {
       "id": 183,
-      "from": "askInterfacePanel",
-      "trigger": "Esc",
+      "from": "askBondModePanel",
+      "trigger": "Enter",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
-          }
-        ]
+        "op": "var",
+        "var": "mgmtNetwork_Method",
+        "val": "NetworkMethodStatic"
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkMethodPanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2067"
     },
     {
       "id": 184,
-      "from": "askInterfacePanel",
-      "trigger": "Up",
+      "from": "askNetworkMethodPanel",
+      "trigger": "Down",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
-          }
-        ]
+        "op": "var",
+        "var": "selected",
+        "val": "NetworkMethodStatic"
       },
       "to": [
-        "askCreatePanel"
+        "addressPanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2087"
     },
     {
       "id": 185,
       "from": "askNetworkMethodPanel",
-      "trigger": "Esc",
+      "trigger": "Enter",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
-          }
-        ]
+        "op": "var",
+        "var": "selected",
+        "val": "NetworkMethodStatic"
       },
       "to": [
-        "askCreatePanel"
+        "addressPanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2087"
     },
     {
       "id": 186,
-      "from": "askNetworkTypePanel",
-      "trigger": "Esc",
+      "from": "askNetworkMethodPanel",
+      "trigger": "Down",
       "cond": {
-        "op": "and",
+        "op": "not",
         "args": [
           {
             "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
+            "var": "selected",
+            "val": "NetworkMethodStatic"
           }
         ]
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkTypePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2097"
     },
     {
       "id": 187,
-      "from": "askVlanIDPanel",
-      "trigger": "Esc",
+      "from": "askNetworkMethodPanel",
+      "trigger": "Enter",
       "cond": {
-        "op": "and",
+        "op": "not",
         "args": [
           {
             "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
+            "var": "selected",
+            "val": "NetworkMethodStatic"
           }
         ]
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkTypePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2097"
     },
     {
       "id": 188,
-      "from": "gatewayPanel",
-      "trigger": "Esc",
+      "from": "mtuPanel",
+      "trigger": "Down",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
-          }
-        ]
+        "op": "var",
+        "var": "msg_eq_empty"
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkTypePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2269"
     },
     {
       "id": 189,
       "from": "mtuPanel",
-      "trigger": "Esc",
+      "trigger": "Enter",
       "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "alreadyInstalled"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_Install_Mode",
-                "val": "ModeJoin"
-              }
-            ]
-          }
-        ]
+        "op": "var",
+        "var": "msg_eq_empty"
       },
       "to": [
-        "askCreatePanel"
+        "askNetworkTypePanel"
       ],
       "dynamic": false,
-      "pos": "install_panels.go:1954"
+      "pos": "install_panels.go:2269"
     },
     {
       "id": 190,
-      "from": "askBondModePanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "not",
-        "args": [
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askNetworkMethodPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2065"
-    },
-    {
-      "id": 191,
-      "from": "askBondModePanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "not",
-        "args": [
-          {
-            "op": "var",
-            "var": "mgmtNetwork_Method",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askNetworkMethodPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2065"
-    },
-    {
-      "id": 192,
-      "from": "askBondModePanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "var",
-        "var": "mgmtNetwork_Method",
-        "val": "NetworkMethodStatic"
-      },
-      "to": [
-        "askNetworkMethodPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2067"
-    },
-    {
-      "id": 193,
-      "from": "askBondModePanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "var",
-        "var": "mgmtNetwork_Method",
-        "val": "NetworkMethodStatic"
-      },
-      "to": [
-        "askNetworkMethodPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2067"
-    },
-    {
-      "id": 194,
-      "from": "askNetworkMethodPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "var",
-        "var": "selected",
-        "val": "NetworkMethodStatic"
-      },
-      "to": [
-        "addressPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2087"
-    },
-    {
-      "id": 195,
-      "from": "askNetworkMethodPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "var",
-        "var": "selected",
-        "val": "NetworkMethodStatic"
-      },
-      "to": [
-        "addressPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2087"
-    },
-    {
-      "id": 196,
-      "from": "askNetworkMethodPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "not",
-        "args": [
-          {
-            "op": "var",
-            "var": "selected",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askNetworkTypePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2097"
-    },
-    {
-      "id": 197,
-      "from": "askNetworkMethodPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "not",
-        "args": [
-          {
-            "op": "var",
-            "var": "selected",
-            "val": "NetworkMethodStatic"
-          }
-        ]
-      },
-      "to": [
-        "askNetworkTypePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2097"
-    },
-    {
-      "id": 198,
-      "from": "mtuPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "var",
-        "var": "msg_eq_empty"
-      },
-      "to": [
-        "askNetworkTypePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2269"
-    },
-    {
-      "id": 199,
-      "from": "mtuPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "var",
-        "var": "msg_eq_empty"
-      },
-      "to": [
-        "askNetworkTypePanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:2269"
-    },
-    {
-      "id": 200,
       "from": "askNetworkTypePanel",
       "trigger": "Up",
       "cond": {
@@ -5874,7 +5386,7 @@
       "pos": "install_panels.go:2321"
     },
     {
-      "id": 201,
+      "id": 191,
       "from": "askNetworkTypePanel",
       "trigger": "Up",
       "cond": {
@@ -5894,7 +5406,7 @@
       "pos": "install_panels.go:2323"
     },
     {
-      "id": 202,
+      "id": 192,
       "from": "askNetworkTypePanel",
       "trigger": "Down",
       "cond": {
@@ -5966,7 +5478,7 @@
       "pos": "install_panels.go:2347"
     },
     {
-      "id": 203,
+      "id": 193,
       "from": "askNetworkTypePanel",
       "trigger": "Enter",
       "cond": {
@@ -6038,7 +5550,7 @@
       "pos": "install_panels.go:2347"
     },
     {
-      "id": 204,
+      "id": 194,
       "from": "hostnamePanel",
       "trigger": "Esc",
       "cond": {
@@ -6053,7 +5565,7 @@
       "pos": "install_panels.go:2347"
     },
     {
-      "id": 205,
+      "id": 195,
       "from": "hostnamePanel",
       "trigger": "Up",
       "cond": {
@@ -6068,7 +5580,7 @@
       "pos": "install_panels.go:2347"
     },
     {
-      "id": 206,
+      "id": 196,
       "from": "clusterPodCIDRPanel",
       "trigger": "Down",
       "cond": {
@@ -6081,7 +5593,7 @@
       "pos": "install_panels.go:2486"
     },
     {
-      "id": 207,
+      "id": 197,
       "from": "clusterPodCIDRPanel",
       "trigger": "Enter",
       "cond": {
@@ -6094,7 +5606,7 @@
       "pos": "install_panels.go:2486"
     },
     {
-      "id": 208,
+      "id": 198,
       "from": "clusterServiceCIDRPanel",
       "trigger": "Down",
       "cond": {
@@ -6107,7 +5619,7 @@
       "pos": "install_panels.go:2512"
     },
     {
-      "id": 209,
+      "id": 199,
       "from": "clusterServiceCIDRPanel",
       "trigger": "Enter",
       "cond": {
@@ -6120,7 +5632,7 @@
       "pos": "install_panels.go:2512"
     },
     {
-      "id": 210,
+      "id": 200,
       "from": "clusterServiceCIDRPanel",
       "trigger": "Up",
       "cond": {
@@ -6133,7 +5645,7 @@
       "pos": "install_panels.go:2547"
     },
     {
-      "id": 211,
+      "id": 201,
       "from": "clusterDNSPanel",
       "trigger": "Up",
       "cond": {
@@ -6146,7 +5658,7 @@
       "pos": "install_panels.go:2558"
     },
     {
-      "id": 212,
+      "id": 202,
       "from": "proxyPanel",
       "trigger": "Enter",
       "cond": {
@@ -6159,7 +5671,7 @@
       "pos": "install_panels.go:2705"
     },
     {
-      "id": 213,
+      "id": 203,
       "from": "proxyPanel",
       "trigger": "Esc",
       "cond": {
@@ -6172,7 +5684,7 @@
       "pos": "install_panels.go:2712"
     },
     {
-      "id": 214,
+      "id": 204,
       "from": "cloudInitPanel",
       "trigger": "Enter",
       "cond": {
@@ -6191,7 +5703,7 @@
       "pos": "install_panels.go:2733"
     },
     {
-      "id": 215,
+      "id": 205,
       "from": "cloudInitPanel",
       "trigger": "Enter",
       "cond": {
@@ -6205,7 +5717,7 @@
       "pos": "install_panels.go:2733"
     },
     {
-      "id": 216,
+      "id": 206,
       "from": "cloudInitPanel",
       "trigger": "Enter",
       "cond": {
@@ -6238,7 +5750,7 @@
       "pos": "install_panels.go:2761"
     },
     {
-      "id": 217,
+      "id": 207,
       "from": "cloudInitPanel",
       "trigger": "Esc",
       "cond": {
@@ -6251,7 +5763,7 @@
       "pos": "install_panels.go:2778"
     },
     {
-      "id": 218,
+      "id": 208,
       "from": "confirmInstallPanel",
       "trigger": "Enter",
       "cond": {
@@ -6270,7 +5782,7 @@
       "pos": "install_panels.go:2872"
     },
     {
-      "id": 219,
+      "id": 209,
       "from": "confirmInstallPanel",
       "trigger": "Esc",
       "cond": {
@@ -6289,7 +5801,7 @@
       "pos": "install_panels.go:2881"
     },
     {
-      "id": 220,
+      "id": 210,
       "from": "confirmUpgradePanel",
       "trigger": "Enter",
       "cond": {
@@ -6303,7 +5815,7 @@
       "pos": "install_panels.go:2917"
     },
     {
-      "id": 221,
+      "id": 211,
       "from": "confirmUpgradePanel",
       "trigger": "Enter",
       "cond": {
@@ -6322,7 +5834,7 @@
       "pos": "install_panels.go:2919"
     },
     {
-      "id": 222,
+      "id": 212,
       "from": "confirmUpgradePanel",
       "trigger": "Esc",
       "cond": {
@@ -6335,7 +5847,7 @@
       "pos": "install_panels.go:2925"
     },
     {
-      "id": 223,
+      "id": 213,
       "from": "askVipMethodPanel",
       "trigger": "Esc",
       "cond": {
@@ -6348,279 +5860,279 @@
       "pos": "install_panels.go:3155"
     },
     {
+      "id": 214,
+      "from": "vipHwAddrPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "dnsServersPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3155"
+    },
+    {
+      "id": 215,
+      "from": "vipPanel",
+      "trigger": "Esc",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "dnsServersPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3155"
+    },
+    {
+      "id": 216,
+      "from": "vipPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_VipMode",
+                "val": "NetworkMethodDHCP"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "net_ParseIP_vip_eq_nil"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "vip_eq_empty"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "var",
+                    "var": "vip_eq_mgmtNetwork_IP"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "tokenPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3159"
+    },
+    {
+      "id": 217,
+      "from": "vipPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_VipMode",
+            "val": "NetworkMethodDHCP"
+          },
+          {
+            "op": "var",
+            "var": "vip_eq_config_Vip"
+          }
+        ]
+      },
+      "to": [
+        "tokenPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3159"
+    },
+    {
+      "id": 218,
+      "from": "vipPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "config_VipMode",
+                "val": "NetworkMethodDHCP"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "net_ParseIP_vip_eq_nil"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "var",
+                        "var": "vip_eq_empty"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "var",
+                    "var": "vip_eq_mgmtNetwork_IP"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "tokenPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3159"
+    },
+    {
+      "id": 219,
+      "from": "vipPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "config_VipMode",
+            "val": "NetworkMethodDHCP"
+          },
+          {
+            "op": "var",
+            "var": "vip_eq_config_Vip"
+          }
+        ]
+      },
+      "to": [
+        "tokenPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3159"
+    },
+    {
+      "id": 220,
+      "from": "vipHwAddrPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "selected",
+            "val": "NetworkMethodDHCP"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "err_eq_nil"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "askVipMethodPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3178"
+    },
+    {
+      "id": 221,
+      "from": "vipHwAddrPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "and",
+        "args": [
+          {
+            "op": "var",
+            "var": "selected",
+            "val": "NetworkMethodDHCP"
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "op": "var",
+                "var": "err_eq_nil"
+              }
+            ]
+          }
+        ]
+      },
+      "to": [
+        "askVipMethodPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3178"
+    },
+    {
+      "id": 222,
+      "from": "vipHwAddrPanel",
+      "trigger": "Down",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "vipPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3201"
+    },
+    {
+      "id": 223,
+      "from": "vipHwAddrPanel",
+      "trigger": "Enter",
+      "cond": {
+        "op": "true"
+      },
+      "to": [
+        "vipPanel"
+      ],
+      "dynamic": false,
+      "pos": "install_panels.go:3201"
+    },
+    {
       "id": 224,
-      "from": "vipHwAddrPanel",
-      "trigger": "Esc",
-      "cond": {
-        "op": "true"
-      },
-      "to": [
-        "dnsServersPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3155"
-    },
-    {
-      "id": 225,
-      "from": "vipPanel",
-      "trigger": "Esc",
-      "cond": {
-        "op": "true"
-      },
-      "to": [
-        "dnsServersPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3155"
-    },
-    {
-      "id": 226,
-      "from": "vipPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_VipMode",
-                "val": "NetworkMethodDHCP"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "net_ParseIP_vip_eq_nil"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "and",
-                "args": [
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "vip_eq_empty"
-                      }
-                    ]
-                  },
-                  {
-                    "op": "var",
-                    "var": "vip_eq_mgmtNetwork_IP"
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "tokenPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3159"
-    },
-    {
-      "id": 227,
-      "from": "vipPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_VipMode",
-            "val": "NetworkMethodDHCP"
-          },
-          {
-            "op": "var",
-            "var": "vip_eq_config_Vip"
-          }
-        ]
-      },
-      "to": [
-        "tokenPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3159"
-    },
-    {
-      "id": 228,
-      "from": "vipPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "config_VipMode",
-                "val": "NetworkMethodDHCP"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "net_ParseIP_vip_eq_nil"
-              }
-            ]
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "and",
-                "args": [
-                  {
-                    "op": "not",
-                    "args": [
-                      {
-                        "op": "var",
-                        "var": "vip_eq_empty"
-                      }
-                    ]
-                  },
-                  {
-                    "op": "var",
-                    "var": "vip_eq_mgmtNetwork_IP"
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "tokenPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3159"
-    },
-    {
-      "id": 229,
-      "from": "vipPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "config_VipMode",
-            "val": "NetworkMethodDHCP"
-          },
-          {
-            "op": "var",
-            "var": "vip_eq_config_Vip"
-          }
-        ]
-      },
-      "to": [
-        "tokenPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3159"
-    },
-    {
-      "id": 230,
-      "from": "vipHwAddrPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "selected",
-            "val": "NetworkMethodDHCP"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "err_eq_nil"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askVipMethodPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3178"
-    },
-    {
-      "id": 231,
-      "from": "vipHwAddrPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "and",
-        "args": [
-          {
-            "op": "var",
-            "var": "selected",
-            "val": "NetworkMethodDHCP"
-          },
-          {
-            "op": "not",
-            "args": [
-              {
-                "op": "var",
-                "var": "err_eq_nil"
-              }
-            ]
-          }
-        ]
-      },
-      "to": [
-        "askVipMethodPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3178"
-    },
-    {
-      "id": 232,
-      "from": "vipHwAddrPanel",
-      "trigger": "Down",
-      "cond": {
-        "op": "true"
-      },
-      "to": [
-        "vipPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3201"
-    },
-    {
-      "id": 233,
-      "from": "vipHwAddrPanel",
-      "trigger": "Enter",
-      "cond": {
-        "op": "true"
-      },
-      "to": [
-        "vipPanel"
-      ],
-      "dynamic": false,
-      "pos": "install_panels.go:3201"
-    },
-    {
-      "id": 234,
       "from": "vipHwAddrPanel",
       "trigger": "Up",
       "cond": {
@@ -6633,7 +6145,7 @@
       "pos": "install_panels.go:3237"
     },
     {
-      "id": 235,
+      "id": 225,
       "from": "askVipMethodPanel",
       "trigger": "Down",
       "cond": {
@@ -6648,7 +6160,7 @@
       "pos": "install_panels.go:3246"
     },
     {
-      "id": 236,
+      "id": 226,
       "from": "askVipMethodPanel",
       "trigger": "Enter",
       "cond": {
@@ -6663,7 +6175,7 @@
       "pos": "install_panels.go:3246"
     },
     {
-      "id": 237,
+      "id": 227,
       "from": "askVipMethodPanel",
       "trigger": "Down",
       "cond": {
@@ -6683,7 +6195,7 @@
       "pos": "install_panels.go:3252"
     },
     {
-      "id": 238,
+      "id": 228,
       "from": "askVipMethodPanel",
       "trigger": "Enter",
       "cond": {
@@ -6703,7 +6215,7 @@
       "pos": "install_panels.go:3252"
     },
     {
-      "id": 239,
+      "id": 229,
       "from": "vipPanel",
       "trigger": "Up",
       "cond": {
@@ -6718,7 +6230,7 @@
       "pos": "install_panels.go:3260"
     },
     {
-      "id": 240,
+      "id": 230,
       "from": "vipPanel",
       "trigger": "Up",
       "cond": {
@@ -6738,7 +6250,7 @@
       "pos": "install_panels.go:3265"
     },
     {
-      "id": 241,
+      "id": 231,
       "from": "ntpServersPanel",
       "trigger": "Esc",
       "cond": {
@@ -6751,7 +6263,7 @@
       "pos": "install_panels.go:3338"
     },
     {
-      "id": 242,
+      "id": 232,
       "from": "ntpServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -6797,7 +6309,7 @@
       "pos": "install_panels.go:3345"
     },
     {
-      "id": 243,
+      "id": 233,
       "from": "ntpServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -6820,7 +6332,7 @@
       "pos": "install_panels.go:3345"
     },
     {
-      "id": 244,
+      "id": 234,
       "from": "ntpServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -6862,7 +6374,7 @@
       "pos": "install_panels.go:3350"
     },
     {
-      "id": 245,
+      "id": 235,
       "from": "ntpServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -6917,7 +6429,7 @@
       "pos": "install_panels.go:3350"
     },
     {
-      "id": 246,
+      "id": 236,
       "from": "ntpServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -6958,7 +6470,7 @@
       "pos": "install_panels.go:3350"
     },
     {
-      "id": 247,
+      "id": 237,
       "from": "dnsServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -6997,7 +6509,7 @@
       "pos": "install_panels.go:3467"
     },
     {
-      "id": 248,
+      "id": 238,
       "from": "dnsServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -7041,7 +6553,7 @@
       "pos": "install_panels.go:3469"
     },
     {
-      "id": 249,
+      "id": 239,
       "from": "dnsServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -7093,7 +6605,7 @@
       "pos": "install_panels.go:3474"
     },
     {
-      "id": 250,
+      "id": 240,
       "from": "dnsServersPanel",
       "trigger": "Enter",
       "cond": {
@@ -7118,8 +6630,191 @@
     }
   ],
   "coverage": {
-    "total": 92,
-    "reached": 92,
+    "total": 93,
+    "reached": 93,
     "missed": []
+  },
+  "titles": {
+    "askCreatePanel": [
+      "Choose installation mode",
+      "Harvester already installed. Choose configuration mode"
+    ],
+    "askInterfacePanel": [
+      "Configure network"
+    ],
+    "askRolePanel": [
+      "Choose installation role"
+    ],
+    "askVipMethodPanel": [
+      "Configure VIP"
+    ],
+    "cloudInitPanel": [
+      "Optional: remote Harvester config"
+    ],
+    "clusterPodCIDRPanel": [
+      "Configure cluster network"
+    ],
+    "confirmInstallPanel": [
+      "Confirm installation options"
+    ],
+    "dnsServersPanel": [
+      "Configure DNS Servers"
+    ],
+    "hostnamePanel": [
+      "Configure hostname for this instance"
+    ],
+    "ntpServersPanel": [
+      "Configure NTP Servers"
+    ],
+    "passwordConfirmPanel": [
+      "Password change: set the default login password"
+    ],
+    "preflightCheckPanel": [
+      "Hardware Checks"
+    ],
+    "proxyPanel": [
+      "Optional: configure proxy"
+    ],
+    "serverURLPanel": [
+      "Configure management address"
+    ],
+    "sshKeyPanel": [
+      "Optional: configure SSH"
+    ],
+    "tokenPanel": [
+      "Configure cluster token"
+    ]
+  },
+  "labels": {
+    "addrMaskPanel": [
+      "IPv4 Mask"
+    ],
+    "addressPanel": [
+      "IPv4 Address"
+    ],
+    "askBondModePanel": [
+      "Bond Mode"
+    ],
+    "askInterfacePanel": [
+      "Management NIC"
+    ],
+    "askNetworkMethodPanel": [
+      "IPv4 Method"
+    ],
+    "askNetworkTypePanel": [
+      "Network type"
+    ],
+    "askVipMethodPanel": [
+      "VIP Mode"
+    ],
+    "askVlanIDPanel": [
+      "VLAN ID (optional)"
+    ],
+    "cloudInitPanel": [
+      "HTTP URL"
+    ],
+    "clusterDNSPanel": [
+      "Cluster DNS IP"
+    ],
+    "clusterPodCIDRPanel": [
+      "Pod CIDR"
+    ],
+    "clusterServiceCIDRPanel": [
+      "Service CIDR"
+    ],
+    "dataDiskPanel": [
+      "Data disk"
+    ],
+    "diskPanel": [
+      "Installation disk"
+    ],
+    "dnsServersPanel": [
+      "DNS Servers"
+    ],
+    "gatewayPanel": [
+      "Gateway"
+    ],
+    "hostnamePanel": [
+      "HostName"
+    ],
+    "mtuPanel": [
+      "MTU (optional)"
+    ],
+    "ntpServersPanel": [
+      "NTP Servers"
+    ],
+    "passwordConfirmPanel": [
+      "Confirm password"
+    ],
+    "passwordPanel": [
+      "Password"
+    ],
+    "persistentSizePanel": [
+      "Persistent size"
+    ],
+    "proxyPanel": [
+      "Proxy address"
+    ],
+    "serverURLPanel": [
+      "Management address"
+    ],
+    "skipLonghornDefaultDiskPanel": [
+      "Longhorn default disk"
+    ],
+    "sshKeyPanel": [
+      "HTTP URL"
+    ],
+    "sshPasswordAuthPanel": [
+      "Password auth"
+    ],
+    "tokenPanel": [
+      "Cluster token"
+    ],
+    "vipHwAddrPanel": [
+      "MAC Address"
+    ],
+    "vipPanel": [
+      "VIP"
+    ],
+    "wipeDisksPanel": [
+      "Wipe Disks"
+    ]
+  },
+  "contents": {
+    "clusterNetworkNotePanel": [
+      "Note: Defaults are pre-filled. For dual-stack, use comma-separated IPv4,IPv6 values (pod 10.52.0.0/16,fd52::/56; service 10.53.0.0/16,fd53::/112; DNS 10.53.0.10,fd53::a), with IPv4 first. DNS must be within the service CIDR; pod and service CIDRs must not overlap."
+    ],
+    "diskFatalPanel": [
+      "No disk detected. Harvester requires at least one disk."
+    ],
+    "diskNotePanel": [
+      "Note: The remaining space on the data disk is used as the Longhorn default disk.",
+      "Note: persistent partition stores data like system package and container images, not the VM data. \nYou can specify a size like 200Gi or 153600Mi. \nLeave it blank to use the default value."
+    ],
+    "notePanel": [
+      "For example: https://github.com/\u003cusername\u003e.keys",
+      "Installation halted. Rebooting system in 5 seconds",
+      "Note: In the form of \"http://[[user][:pass]@]host[:port]/\".",
+      "Note: Input VIP/domain name of the management node",
+      "Note: It's recommended to configure NTP servers to make sure the time is synced among all nodes. You can use comma to add more NTP servers.",
+      "Note: You can use comma to add more DNS servers. Leave blank to use default DNS."
+    ],
+    "validatorPanel": [
+      "Cluster token is required",
+      "Invalid credential or password hash algorithm not supported.",
+      "Management address is required",
+      "Password is required",
+      "Password mismatching"
+    ],
+    "vipHwAddrNotePanel": [
+      "Note: If DHCP MAC/IP address binding is configured on the DHCP server, enter the MAC address to fetch the static VIP. Otherwise, leave it blank."
+    ],
+    "vipTextPanel": [
+      "Forbid to modify the VIP obtained through DHCP",
+      "VIP must not be the same as management NIC's IP"
+    ],
+    "wipeDisksTitlePanel": [
+      "Additional Harvester installations detected"
+    ]
   }
 }

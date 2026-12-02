@@ -18,13 +18,13 @@ cmd/hformal/             CLI: analyze and check commands
 internal/installer/      installer-specific analysis and TLC pipeline
   analyzer/              Go AST → panel-flow graph
   model/                 panel-flow data types
-  tla/                   panel-flow graph → TUI.tla
+  tla/                   panel-flow graph → installer.tla
   tlc/                   TLC runner and Go source-location reporting
 specs/installer/         installer configuration, properties, and generated model
   hformal.json           analysis target configuration
   Properties.tla         hand-written correctness rules
   MC.cfg                 TLC configuration
-  TUI.tla                generated navigation model
+  installer.tla                generated navigation model
   flow.json              generated analysis data
 Makefile                  build, analyze, check, and test targets
 ```
@@ -40,7 +40,7 @@ or `make check COMPONENT=installer SRC=~/harvester/harvester` (build + check),
 or `go install ./cmd/hformal` and run `hformal check ...` from anywhere.
 
 ```
-hformal analyze <spec-dir> [--src <source-root>]   # writes flow.json + TUI.tla
+hformal analyze <spec-dir> [--src <source-root>]   # writes flow.json + installer.tla
 hformal check   <spec-dir> [--src <source-root>]   # analyze, then TLC
 ```
 
@@ -65,7 +65,7 @@ internal/installer/analyzer → internal/installer/model → internal/installer/
 
 - `analyzer` extracts Harvester installer panel navigation from Go source.
 - `model` holds the extracted installer panel-flow graph.
-- `tla` renders that graph as `TUI.tla`.
+- `tla` renders that graph as `installer.tla`.
 - `tlc` runs TLC and maps its actions back to Go call sites.
 
 1. Parse every non-test `.go` file. Start from `--entry`; its `initPanel = X`
@@ -92,7 +92,7 @@ internal/installer/analyzer → internal/installer/model → internal/installer/
 | `hformal.json` | hand-written: source dir, entry, nav, fixed idents |
 | `MC.cfg` | TLC config |
 | `flow.json` | generated |
-| `TUI.tla` | generated, DO NOT EDIT |
+| `installer.tla` | generated, DO NOT EDIT |
 
 Installer properties: `TypeInvariant`, `JoinNeverCreateOnly`,
 `EventuallyInstall`, and no deadlock (TLC default).

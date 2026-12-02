@@ -114,3 +114,20 @@ func addInstallPanel(c *Console) error {
 	c.AddElement(installPanel, installV)
 	return nil
 }
+
+// Text fixtures live at the end so the line numbers above stay stable.
+const (
+	noteLabel   = "Password"
+	bannerPanel = "banner"
+)
+
+func addTexts(c *Console) {
+	askV, _ := widgets.NewSelect(c.Gui, askCreatePanel, "", nil)
+	askV.PreShow = func() error {
+		return c.setContentByName(titlePanel, "Choose installation mode")
+	}
+	pwV, _ := widgets.NewInput(c.Gui, passwordPanel, noteLabel, true)
+	_ = pwV
+	bannerV := widgets.NewPanel(c.Gui, bannerPanel)
+	bannerV.SetContent("Installing Harvester")
+}

@@ -52,7 +52,7 @@ var (
 	stateRe = regexp.MustCompile(`^State (\d+): (?:<(\w+)[ >]|(Stuttering))`)
 	backRe  = regexp.MustCompile(`^Back to state (\d+)`)
 	assign  = regexp.MustCompile(`^/\\ (\w+) = (.*)$`)
-	invRe   = regexp.MustCompile(`Invariant (\w+) is violated`)
+	invRe   = regexp.MustCompile(`(?:Invariant (\w+) is violated|invariant of (\w+) is equal to FALSE)`)
 )
 
 // Explain turns TLC output into a report with Go file:line per step.
@@ -62,7 +62,8 @@ func Explain(out string, f *model.Flow) *Result {
 	case strings.Contains(out, "Deadlock reached"):
 		r.Kind = "deadlock"
 	case invRe.MatchString(out):
-		r.Kind = "invariant " + invRe.FindStringSubmatch(out)[1]
+		m := invRe.FindStringSubmatch(out)
+		r.Kind = "invariant " + m[1] + m[2] // exactly one group matches
 	case strings.Contains(out, "Temporal properties were violated"):
 		r.Kind = "liveness"
 	case strings.Contains(out, "Error:") || !strings.Contains(out, "Model checking completed. No error has been found."):

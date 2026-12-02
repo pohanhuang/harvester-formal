@@ -53,6 +53,12 @@ type Flow struct {
 	Init     []Init   `json:"init"`
 	Edges    []Edge   `json:"edges"`
 	Coverage Coverage `json:"coverage"`
+
+	// Static text per panel, from the source: page titles, input labels and
+	// content of non-page panels. Dynamic text is not tracked.
+	Titles   map[string][]string `json:"titles"`
+	Labels   map[string][]string `json:"labels"`
+	Contents map[string][]string `json:"contents"`
 }
 
 // VarByName returns the var with the given TLA+ name, or nil.

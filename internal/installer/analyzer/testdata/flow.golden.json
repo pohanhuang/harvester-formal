@@ -241,5 +241,20 @@
     "total": 10,
     "reached": 10,
     "missed": []
+  },
+  "titles": {
+    "askCreatePanel": [
+      "Choose installation mode"
+    ]
+  },
+  "labels": {
+    "passwordPanel": [
+      "Password"
+    ]
+  },
+  "contents": {
+    "bannerPanel": [
+      "Installing Harvester"
+    ]
   }
 }

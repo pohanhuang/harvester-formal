@@ -1,4 +1,4 @@
-// Package tla renders a model.Flow as the TLA+ module TUI.
+// Package tla renders a model.Flow as the TLA+ module installer.
 package tla
 
 import (
@@ -13,7 +13,7 @@ import (
 	"github.com/harvester/harvester-formal/internal/installer/model"
 )
 
-//go:embed TUI.tmpl
+//go:embed installer.tmpl
 var tmplText string
 
 var tmpl = template.Must(template.New("t").Parse(tmplText))
@@ -29,15 +29,16 @@ type group struct {
 }
 
 type view struct {
-	Vars, CfgVars, Panels, CfgTypeOK, InitQuant string
-	InitCases                                   []string
-	Actions                                     []action
-	Groups                                      []group
+	Module, Vars, CfgVars, Panels, CfgTypeOK, InitQuant string
+	Titles, Labels, Contents                            string
+	InitCases                                           []string
+	Actions                                             []action
+	Groups                                              []group
 }
 
-// Render returns TUI.tla for f. Config (Fixed) vars are state
+// Render returns module.tla for f. Config (Fixed) vars are state
 // variables chosen in Init; input vars are re-chosen per step with \E.
-func Render(f *model.Flow) ([]byte, error) {
+func Render(f *model.Flow, module string) ([]byte, error) {
 	r := renderer{vars: map[string]model.Var{}}
 	var cfg, types []string
 	for _, v := range f.Vars {
@@ -48,6 +49,10 @@ func Render(f *model.Flow) ([]byte, error) {
 		}
 	}
 	vw := view{
+		Module:    module,
+		Titles:    textMap(f.Titles),
+		Labels:    textMap(f.Labels),
+		Contents:  textMap(f.Contents),
 		Vars:      strings.Join(append([]string{"panel"}, cfg...), ", "),
 		CfgVars:   strings.Join(cfg, ", "),
 		CfgTypeOK: "TRUE",
@@ -186,4 +191,26 @@ func (r renderer) quant(cs ...*model.Cond) string {
 		qs = append(qs, n+` \in `+domain(r.vars[n]))
 	}
 	return `\E ` + strings.Join(qs, ", ") + " : "
+}
+
+// textMap renders panel -> strings as a TLA+ function panel -> set of strings.
+func textMap(m map[string][]string) string {
+	var ps, arms []string
+	for p := range m {
+		ps = append(ps, p)
+	}
+	sort.Strings(ps)
+	if len(ps) == 0 {
+		return `[p \in {} |-> {}]`
+	}
+	var dom []string
+	for _, p := range ps {
+		var ss []string
+		for _, s := range m[p] {
+			ss = append(ss, fmt.Sprintf("%q", s))
+		}
+		dom = append(dom, fmt.Sprintf("%q", p))
+		arms = append(arms, fmt.Sprintf("p = %q -> {%s}", p, strings.Join(ss, ", ")))
+	}
+	return `[p \in {` + strings.Join(dom, ", ") + `} |-> CASE ` + strings.Join(arms, "\n                    [] ") + `]`
 }

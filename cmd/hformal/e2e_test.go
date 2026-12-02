@@ -24,7 +24,7 @@ func setup(t *testing.T, edit func(string) string) (src, out string) {
 		t.Skip("java not found")
 	}
 	root := t.TempDir()
-	src, out = filepath.Join(root, "src"), filepath.Join(root, "out")
+	src, out = filepath.Join(root, "src"), filepath.Join(root, "installer")
 	os.MkdirAll(src, 0o755)
 	os.MkdirAll(out, 0o755)
 	for _, n := range []string{"Properties.tla", "MC.cfg"} {
@@ -138,6 +138,20 @@ func TestTrapViolatesEventuallyInstall(t *testing.T) {
 	for _, want := range []string{"invariant EventuallyInstall", "step 1: start at askCreatePanel @ console.go:23", "config_Install_Mode ="} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q:\n%s", want, s)
+		}
+	}
+}
+
+// Changing source text must fail the matching *Kept invariant.
+func TestTextChangeViolates(t *testing.T) {
+	for _, c := range []struct{ from, to, inv string }{
+		{"Choose installation mode", "Pick a mode", "TitleKept"},
+		{"noteLabel   = \"Password\"", "noteLabel   = \"Pass\"", "LabelKept"},
+		{"Installing Harvester", "Installing", "ContentKept"},
+	} {
+		code, s := analyzeCheck(t, func(s string) string { return strings.Replace(s, c.from, c.to, 1) })
+		if code != 2 || !strings.Contains(s, "invariant "+c.inv) {
+			t.Errorf("%s: exit %d:\n%s", c.inv, code, s)
 		}
 	}
 }
