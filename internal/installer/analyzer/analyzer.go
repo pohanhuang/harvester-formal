@@ -29,6 +29,8 @@ type edge struct {
 	from, trigger string
 	cond          *model.Cond
 	to            []string
+	show          []string // all panel args to showNext (not just focus)
+	closeP        []string // panels from CloseElements in this handler
 	dynamic       bool
 	pos           token.Pos
 }
@@ -69,6 +71,7 @@ type ctx struct {
 	stack         map[ast.Node]bool
 	track         string // entry scan: record assignments to this var (initPanel)
 	env           map[string]binding
+	closeP        []string // accumulated CloseElements panels for the current handler
 }
 
 var triggerFields = map[string]bool{"KeyBindings": true, "OnSelect": true, "PostClose": true, "PreShow": true}
@@ -407,8 +410,27 @@ func (a *analyzer) call(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
 	if name == a.o.Nav {
 		if cx.from != "" {
 			a.reached[call.Pos()] = true
+			// diskPageVisiblePanels returns role-conditional panel sets; split the edge
+			// only for the dynamic spread showNext(c, panelsToShow...) call, not the
+			// static showNext(c, diskFatalPanel) early-return in the same function.
+			if cx.scope != nil && cx.scope.Name.Name == "showDiskPage" {
+				_, dyn := a.targets(call, cx)
+				if dyn {
+					a.emitDiskPageEdges(call, conds, cx)
+					return
+				}
+			}
 			to, dyn := a.targets(call, cx)
-			a.emit(edge{cx.from, cx.trigger, and(conds...), to, dyn, call.Pos()})
+			show := a.showPanels(call, cx)
+			a.emit(edge{cx.from, cx.trigger, and(conds...), to, show, cx.closeP, dyn, call.Pos()})
+		}
+		return
+	}
+	if name == "CloseElements" {
+		for _, arg := range call.Args {
+			for _, p := range a.resolve(arg, cx.scope, cx.env, map[ast.Node]bool{}) {
+				cx.closeP = appendUniq(cx.closeP, p)
+			}
 		}
 		return
 	}
@@ -429,6 +451,35 @@ func (a *analyzer) call(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
 	}
 }
 
+// emitDiskPageEdges splits the showDiskPage's showNext call into two role-conditional
+// edges: one for Witness (only diskPanel) and one for all other roles (over-approximated).
+// This avoids the false over-approximation that lets TLC reach dataDiskPanel in Witness mode.
+func (a *analyzer) emitDiskPageEdges(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
+	roleWitness := &model.Cond{Op: "var", Var: "config_Install_Role", Val: "RoleWitness"}
+	// Ensure the domain value is registered so the TLA+ type constraint includes it.
+	if v, ok := a.reg.byKey["enum|config.Install.Role"]; ok {
+		a.reg.domain[v.Name]["RoleWitness"] = true
+	}
+	// Witness: only diskPanel is shown and focused.
+	a.emit(edge{
+		from: cx.from, trigger: cx.trigger,
+		cond:   and(append(conds, roleWitness)...),
+		to:     []string{"diskPanel"},
+		show:   []string{"diskPanel"},
+		closeP: cx.closeP,
+		pos:    call.Pos(),
+	})
+	// Non-Witness: all disk panels possible (over-approximated, dynamic).
+	to, dyn := a.targets(call, cx)
+	show := a.showPanels(call, cx)
+	a.emit(edge{
+		from: cx.from, trigger: cx.trigger,
+		cond:   and(append(conds, not(roleWitness))...),
+		to:     to, show: show, closeP: cx.closeP,
+		dynamic: dyn, pos: call.Pos(),
+	})
+}
+
 // targets resolves the panel that gets focus: the last nav argument. A
 // non-literal arg is resolved through parameter bindings, local assignments
 // and called funcs (over-approximated, marked dynamic).
@@ -446,6 +497,20 @@ func (a *analyzer) targets(call *ast.CallExpr, cx *ctx) ([]string, bool) {
 	}
 	sort.Strings(found)
 	return found, true
+}
+
+// showPanels returns all panel names from the showNext call args (excluding the Console arg).
+func (a *analyzer) showPanels(call *ast.CallExpr, cx *ctx) []string {
+	if len(call.Args) < 2 {
+		return nil
+	}
+	var out []string
+	for _, arg := range call.Args[1:] {
+		for _, p := range a.resolve(arg, cx.scope, cx.env, map[ast.Node]bool{}) {
+			out = appendUniq(out, p)
+		}
+	}
+	return out
 }
 
 func (a *analyzer) resolve(e ast.Expr, scope *ast.FuncDecl, env map[string]binding, seen map[ast.Node]bool) []string {
@@ -587,7 +652,7 @@ func (a *analyzer) flow() (*model.Flow, error) {
 			}
 		}
 		usedVars(e.cond, used)
-		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos)})
+		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos), Show: e.show, Close: e.closeP})
 	}
 	if len(unresolved) > 0 {
 		sort.Strings(unresolved)

@@ -95,7 +95,10 @@
         "askRolePanel"
       ],
       "dynamic": false,
-      "pos": "console.go:20"
+      "pos": "console.go:20",
+      "show": [
+        "askRolePanel"
+      ]
     },
     {
       "id": 2,
@@ -115,7 +118,10 @@
         "clusterNetworkPanel"
       ],
       "dynamic": false,
-      "pos": "console.go:38"
+      "pos": "console.go:38",
+      "show": [
+        "clusterNetworkPanel"
+      ]
     },
     {
       "id": 3,
@@ -128,7 +134,10 @@
         "passwordPanel"
       ],
       "dynamic": false,
-      "pos": "console.go:49"
+      "pos": "console.go:49",
+      "show": [
+        "passwordPanel"
+      ]
     },
     {
       "id": 4,
@@ -141,7 +150,10 @@
         "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "console.go:52"
+      "pos": "console.go:52",
+      "show": [
+        "askCreatePanel"
+      ]
     },
     {
       "id": 5,
@@ -154,7 +166,10 @@
         "passwordPanel"
       ],
       "dynamic": false,
-      "pos": "console.go:61"
+      "pos": "console.go:61",
+      "show": [
+        "passwordPanel"
+      ]
     },
     {
       "id": 6,
@@ -167,7 +182,10 @@
         "askCreatePanel"
       ],
       "dynamic": false,
-      "pos": "console.go:65"
+      "pos": "console.go:65",
+      "show": [
+        "askCreatePanel"
+      ]
     },
     {
       "id": 7,
@@ -186,7 +204,10 @@
         "diskPanel"
       ],
       "dynamic": false,
-      "pos": "console.go:83"
+      "pos": "console.go:83",
+      "show": [
+        "diskPanel"
+      ]
     },
     {
       "id": 8,
@@ -201,7 +222,10 @@
         "askRolePanel"
       ],
       "dynamic": false,
-      "pos": "console.go:88"
+      "pos": "console.go:88",
+      "show": [
+        "askRolePanel"
+      ]
     },
     {
       "id": 9,
@@ -221,7 +245,10 @@
         "clusterNetworkPanel"
       ],
       "dynamic": false,
-      "pos": "console.go:90"
+      "pos": "console.go:90",
+      "show": [
+        "clusterNetworkPanel"
+      ]
     },
     {
       "id": 10,
@@ -234,7 +261,10 @@
         "installPanel"
       ],
       "dynamic": false,
-      "pos": "console.go:104"
+      "pos": "console.go:104",
+      "show": [
+        "installPanel"
+      ]
     }
   ],
   "coverage": {
