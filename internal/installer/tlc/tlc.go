@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -83,7 +84,13 @@ func Explain(out string, f *model.Flow) *Result {
 	var b strings.Builder
 	fmt.Fprintf(&b, "TLC: %s\n", r.Kind)
 	step, action, prev, panel := 0, "", "", ""
-	state := map[string]string{}
+	state, previous := map[string]string{}, map[string]string{}
+	mutable := map[string]bool{}
+	for _, e := range f.Edges {
+		for _, u := range e.Updates {
+			mutable[u.Var] = true
+		}
+	}
 	flush := func() {
 		if step == 0 {
 			return
@@ -101,9 +108,23 @@ func Explain(out string, f *model.Flow) *Result {
 		e, ok := edges[action]
 		if !ok {
 			fmt.Fprintf(&b, "step %d: %s -> %s (%s)\n", step, prev, panel, action)
-			return
+		} else {
+			fmt.Fprintf(&b, "step %d: %s -%s-> %s @ %s  [%s]\n", step, e.From, e.Trigger, panel, e.Pos, action)
 		}
-		fmt.Fprintf(&b, "step %d: %s -%s-> %s @ %s  [%s]\n", step, e.From, e.Trigger, panel, e.Pos, action)
+		var changes []string
+		for name := range mutable {
+			if previous[name] != state[name] {
+				changes = append(changes, name+" = "+state[name])
+			}
+		}
+		if len(changes) > 0 {
+			sort.Strings(changes)
+			fmt.Fprintf(&b, "  state: %s\n", strings.Join(changes, ", "))
+		}
+		previous = map[string]string{}
+		for name, value := range state {
+			previous[name] = value
+		}
 	}
 	for _, line := range strings.Split(out, "\n") {
 		line = strings.TrimRight(line, "\r")

@@ -64,6 +64,61 @@ func analyzeCheck(t *testing.T, edit func(string) string) (int, string) {
 	return hformal(t, "check", out, "--src", filepath.Dir(src))
 }
 
+const stateSwitchFixture = "testdata/state_switch"
+
+func stateSwitchCheck(t *testing.T, edit func(string) string) (int, string) {
+	t.Helper()
+	if _, err := os.Stat(tlc.DefaultJar()); err != nil {
+		t.Skip("tla2tools.jar not found")
+	}
+	if _, err := exec.LookPath("java"); err != nil {
+		t.Skip("java not found")
+	}
+	root := t.TempDir()
+	src, out := filepath.Join(root, "src"), filepath.Join(root, "installer")
+	if err := os.MkdirAll(src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Properties.tla", "MC.cfg", "hformal.json"} {
+		b, err := os.ReadFile(filepath.Join(stateSwitchFixture, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(out, name), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(stateSwitchFixture, "console.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(b)
+	if edit != nil {
+		source = edit(source)
+	}
+	if err := os.WriteFile(filepath.Join(src, "console.go"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return hformal(t, "check", out, "--src", root)
+}
+
+func TestWitnessDiskPageInvariant(t *testing.T) {
+	code, out := stateSwitchCheck(t, func(s string) string {
+		return strings.Replace(s, "return showNext(c, diskPanel) // STATE-SWITCH-WITNESS", "return showNext(c, diskPanel, dataDiskPanel) // STATE-SWITCH-WITNESS", 1)
+	})
+	if code != 2 {
+		t.Fatalf("exit %d, want 2:\n%s", code, out)
+	}
+	for _, want := range []string{"invariant WitnessDiskPage", "config_Install_Role", "RoleWitness"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestFixturePasses(t *testing.T) {
 	code, s := analyzeCheck(t, nil)
 	if code != 0 || !strings.Contains(s, "no error") {
