@@ -146,6 +146,15 @@ func (r *registry) get(kind, text string, fixed bool) *model.Var {
 }
 
 // vars returns the vars referenced by used, sorted by name, domains finalized.
+func (r *registry) varByName(name string) *model.Var {
+	for _, v := range r.byKey {
+		if v.Name == name {
+			return v
+		}
+	}
+	return nil
+}
+
 func (r *registry) vars(used map[string]bool) []model.Var {
 	var out []model.Var
 	for _, v := range r.byKey {
@@ -256,6 +265,9 @@ func condKey(c *model.Cond) string {
 
 // usedVars adds every var referenced by c to m.
 func usedVars(c *model.Cond, m map[string]bool) {
+	if c == nil {
+		return
+	}
 	if c.Op == "var" {
 		m[c.Var] = true
 	}

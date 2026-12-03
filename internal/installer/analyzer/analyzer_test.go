@@ -148,6 +148,80 @@ func addA(c *Console) error {
 	}
 }
 
+func TestExtractsStateUpdatesAndPanelVisibility(t *testing.T) {
+	// Removing assignment/Close/show extraction must fail this test: the edge
+	// must carry the state changes and the complete visible-panel delta.
+	dir := writePkg(t, miniHead+`
+const ( cPanel = "c"; dPanel = "d" )
+func addA(c *Console) error {
+	aV, err := widgets.NewSelect(c.Gui, aPanel, "", nil)
+	aV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: func(_ *gocui.Gui, _ *gocui.View) error {
+			selected, _ := aV.GetData()
+			c.config.Install.Mode = selected
+			installModeOnly = false
+			if selected == config.ModeInstall { installModeOnly = true }
+			switch selected {
+			case config.ModeCreate:
+				c.config.Install.Role = config.RoleDefault
+			}
+			aV.Close()
+			c.CloseElements(cPanel)
+			if c.config.Install.Mode == config.ModeJoin { return showNext(c, bPanel) }
+			return showNext(c, cPanel, dPanel)
+		},
+	}
+	c.AddElement(aPanel, aV)
+	return err
+}`)
+	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var join *model.Edge
+	for i := range f.Edges {
+		e := &f.Edges[i]
+		if e.From == "aPanel" && e.Trigger == "Enter" && len(e.To) == 1 && e.To[0] == "bPanel" {
+			join = e
+		}
+	}
+	if join == nil {
+		t.Fatal("missing aPanel Enter bPanel edge")
+	}
+	updates := map[string][]model.Update{}
+	for _, u := range join.Updates {
+		updates[u.Var] = append(updates[u.Var], u)
+	}
+	if got := updates["config_Install_Mode"]; len(got) != 1 || got[0].Val != "selected" {
+		t.Errorf("Mode updates = %#v, want selected assignment", got)
+	}
+	if got := updates["config_Install_Role"]; len(got) != 1 || got[0].Val != "RoleDefault" || got[0].Cond == nil {
+		t.Errorf("Role updates = %#v, want conditional RoleDefault", got)
+	}
+	if got := updates["installModeOnly"]; len(got) != 2 || got[0].Val != "FALSE" || got[1].Val != "TRUE" || got[1].Cond == nil {
+		t.Errorf("installModeOnly updates = %#v, want FALSE then conditional TRUE", got)
+	}
+	for _, want := range []string{"bPanel"} {
+		if !contains(join.Show, want) {
+			t.Errorf("Show = %v, missing %s", join.Show, want)
+		}
+	}
+	for _, want := range []string{"aPanel", "cPanel"} {
+		if !contains(join.Close, want) {
+			t.Errorf("Close = %v, missing %s", join.Close, want)
+		}
+	}
+}
+
+func contains(ss []string, want string) bool {
+	for _, s := range ss {
+		if s == want {
+			return true
+		}
+	}
+	return false
+}
+
 func TestUnresolved(t *testing.T) {
 	dir := writePkg(t, miniHead+`
 func addA(c *Console) error {

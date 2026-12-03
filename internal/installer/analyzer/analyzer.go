@@ -29,8 +29,9 @@ type edge struct {
 	from, trigger string
 	cond          *model.Cond
 	to            []string
+	updates       []model.Update
 	show          []string // all panel args to showNext (not just focus)
-	closeP        []string // panels from CloseElements in this handler
+	closeP        []string // panels hidden in this handler
 	dynamic       bool
 	pos           token.Pos
 }
@@ -42,21 +43,22 @@ type initCase struct {
 }
 
 type analyzer struct {
-	o        Options
-	fset     *token.FileSet
-	reg      *registry
-	panels   map[string]bool // package-level consts named *Panel
-	panelPos map[string]token.Pos
-	funcs    map[string]*ast.FuncDecl
-	methods  map[string]*ast.FuncDecl
-	closures map[*ast.FuncDecl]map[string][]*ast.FuncLit
-	edges    []edge
-	seen     map[string]bool
-	inits    []initCase
-	allNav   []token.Pos
-	reached  map[token.Pos]bool
-	strs     map[string]string                     // package-level string consts
-	text     map[string]map[string]map[string]bool // kind -> panel -> strings
+	o            Options
+	fset         *token.FileSet
+	reg          *registry
+	panels       map[string]bool // package-level consts named *Panel
+	panelPos     map[string]token.Pos
+	funcs        map[string]*ast.FuncDecl
+	methods      map[string]*ast.FuncDecl
+	closures     map[*ast.FuncDecl]map[string][]*ast.FuncLit
+	edges        []edge
+	seen         map[string]bool
+	inits        []initCase
+	allNav       []token.Pos
+	reached      map[token.Pos]bool
+	strs         map[string]string                     // package-level string consts
+	text         map[string]map[string]map[string]bool // kind -> panel -> strings
+	inputTargets map[string]map[string]bool            // input var -> state vars it can assign
 }
 
 // binding is a call argument bound to a closure/func parameter.
@@ -71,7 +73,9 @@ type ctx struct {
 	stack         map[ast.Node]bool
 	track         string // entry scan: record assignments to this var (initPanel)
 	env           map[string]binding
-	closeP        []string // accumulated CloseElements panels for the current handler
+	views         map[string]string // local widget variable -> panel
+	updates       []model.Update
+	closeP        []string // accumulated hidden panels for the current handler
 }
 
 var triggerFields = map[string]bool{"KeyBindings": true, "OnSelect": true, "PostClose": true, "PreShow": true}
@@ -84,6 +88,7 @@ func Analyze(dir string, o Options) (*model.Flow, error) {
 		funcs: map[string]*ast.FuncDecl{}, methods: map[string]*ast.FuncDecl{},
 		closures: map[*ast.FuncDecl]map[string][]*ast.FuncLit{}, seen: map[string]bool{},
 		reached: map[token.Pos]bool{}, strs: map[string]string{}, text: map[string]map[string]map[string]bool{},
+		inputTargets: map[string]map[string]bool{},
 	}
 	a.reg = newRegistry(a.fset, o.Fixed)
 	if err := a.load(dir); err != nil {
@@ -96,7 +101,7 @@ func Analyze(dir string, o Options) (*model.Flow, error) {
 	if entry == nil {
 		return nil, fmt.Errorf("entry func %q not found in %s", o.Entry, dir)
 	}
-	a.walkBlock(entry.Body.List, nil, &ctx{scope: entry, stack: map[ast.Node]bool{}, track: "initPanel", env: map[string]binding{}})
+	a.walkBlock(entry.Body.List, nil, &ctx{scope: entry, stack: map[ast.Node]bool{}, track: "initPanel", env: map[string]binding{}, views: map[string]string{}})
 	if len(a.inits) == 0 {
 		return nil, fmt.Errorf("%s: no initPanel assignment found", o.Entry)
 	}
@@ -227,19 +232,77 @@ func (a *analyzer) collectTriggers(fd *ast.FuncDecl) {
 			if cl, ok := as.Rhs[0].(*ast.CompositeLit); ok {
 				for _, e := range cl.Elts {
 					if kv, ok := e.(*ast.KeyValueExpr); ok {
-						a.handler(from, keyLabel(lastName(kv.Key)), kv.Value, fd)
+						a.handler(from, keyLabel(lastName(kv.Key)), kv.Value, fd, owners)
 					}
 				}
 			}
 			return true
 		}
-		a.handler(from, sel.Sel.Name, as.Rhs[0], fd)
+		a.handler(from, sel.Sel.Name, as.Rhs[0], fd, owners)
 		return true
 	})
 }
 
-func (a *analyzer) handler(from, trigger string, e ast.Expr, fd *ast.FuncDecl) {
-	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}})
+func (a *analyzer) handler(from, trigger string, e ast.Expr, fd *ast.FuncDecl, owners map[string]string) {
+	views := map[string]string{}
+	for v, p := range owners {
+		views[v] = p
+	}
+	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}, views: views})
+}
+
+// update records assignments to the deliberately small mutable-state surface.
+// Other assignments remain outside the model.
+func (a *analyzer) update(lhs, rhs ast.Expr, cond *model.Cond, cx *ctx) {
+	if cx.from == "" {
+		return
+	}
+	text := norm(a.reg.str(lhs))
+	var v *model.Var
+	switch text {
+	case "installModeOnly":
+		v = a.reg.get("bool", text, true)
+	case "config.Install.Mode", "config.Install.Role", "config.Install.DataDisk":
+		v = a.reg.get("enum", text, true)
+	default:
+		return
+	}
+	v.Fixed = true // state starts in Init; it is not a fresh per-edge input.
+	if cond.Op == "true" {
+		cond = nil
+	}
+	cx.updates = append(cx.updates, model.Update{Var: v.Name, Val: a.updateValue(rhs, v), Cond: cond})
+}
+
+func (a *analyzer) updateValue(rhs ast.Expr, target *model.Var) string {
+	if id, ok := rhs.(*ast.Ident); ok {
+		switch id.Name {
+		case "true":
+			return "TRUE"
+		case "false":
+			return "FALSE"
+		}
+		if a.reg.isConst(id) {
+			a.reg.domain[target.Name][id.Name] = true
+			return id.Name
+		}
+	}
+	if s, ok := rhs.(*ast.BasicLit); ok && s.Kind == token.STRING {
+		value, _ := strconv.Unquote(s.Value)
+		a.reg.domain[target.Name][value] = true
+		return value
+	}
+	if a.reg.isConst(rhs) {
+		value := strings.TrimPrefix(norm(a.reg.str(rhs)), "config.")
+		a.reg.domain[target.Name][value] = true
+		return value
+	}
+	input := a.reg.get(target.Kind, norm(a.reg.str(rhs)), false)
+	if a.inputTargets[input.Name] == nil {
+		a.inputTargets[input.Name] = map[string]bool{}
+	}
+	a.inputTargets[input.Name][target.Name] = true
+	return input.Name
 }
 
 // invoke walks the body of a handler expression as if it were called with args.
@@ -375,6 +438,9 @@ func (a *analyzer) walkStmt(s ast.Stmt, conds []*model.Cond, cx *ctx) {
 					a.inits = append(a.inits, initCase{id.Name, and(conds...), s.Pos()})
 				}
 			}
+			if i < len(s.Rhs) {
+				a.update(lhs, s.Rhs[i], and(conds...), cx)
+			}
 		}
 		for i, rhs := range s.Rhs {
 			if i < len(s.Lhs) {
@@ -422,13 +488,21 @@ func (a *analyzer) call(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
 			}
 			to, dyn := a.targets(call, cx)
 			show := a.showPanels(call, cx)
-			a.emit(edge{cx.from, cx.trigger, and(conds...), to, show, cx.closeP, dyn, call.Pos()})
+			a.emit(edge{from: cx.from, trigger: cx.trigger, cond: and(conds...), to: to, updates: append([]model.Update(nil), cx.updates...), show: show, closeP: append([]string(nil), cx.closeP...), dynamic: dyn, pos: call.Pos()})
 		}
 		return
 	}
-	if name == "CloseElements" {
+	if name == "CloseElements" || name == "CloseElement" {
 		for _, arg := range call.Args {
 			for _, p := range a.resolve(arg, cx.scope, cx.env, map[ast.Node]bool{}) {
+				cx.closeP = appendUniq(cx.closeP, p)
+			}
+		}
+		return
+	}
+	if name == "Close" && isSel {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+			if p := cx.views[lastName(sel.X)]; p != "" {
 				cx.closeP = appendUniq(cx.closeP, p)
 			}
 		}
@@ -463,19 +537,20 @@ func (a *analyzer) emitDiskPageEdges(call *ast.CallExpr, conds []*model.Cond, cx
 	// Witness: only diskPanel is shown and focused.
 	a.emit(edge{
 		from: cx.from, trigger: cx.trigger,
-		cond:   and(append(conds, roleWitness)...),
-		to:     []string{"diskPanel"},
-		show:   []string{"diskPanel"},
-		closeP: cx.closeP,
-		pos:    call.Pos(),
+		cond:    and(append(conds, roleWitness)...),
+		to:      []string{"diskPanel"},
+		updates: append([]model.Update(nil), cx.updates...),
+		show:    []string{"diskPanel"},
+		closeP:  append([]string(nil), cx.closeP...),
+		pos:     call.Pos(),
 	})
 	// Non-Witness: all disk panels possible (over-approximated, dynamic).
 	to, dyn := a.targets(call, cx)
 	show := a.showPanels(call, cx)
 	a.emit(edge{
 		from: cx.from, trigger: cx.trigger,
-		cond:   and(append(conds, not(roleWitness))...),
-		to:     to, show: show, closeP: cx.closeP,
+		cond: and(append(conds, not(roleWitness))...),
+		to:   to, updates: append([]model.Update(nil), cx.updates...), show: show, closeP: append([]string(nil), cx.closeP...),
 		dynamic: dyn, pos: call.Pos(),
 	})
 }
@@ -652,7 +727,14 @@ func (a *analyzer) flow() (*model.Flow, error) {
 			}
 		}
 		usedVars(e.cond, used)
-		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos), Show: e.show, Close: e.closeP})
+		for _, u := range e.updates {
+			used[u.Var] = true
+			usedVars(u.Cond, used)
+			if a.reg.varByName(u.Val) != nil {
+				used[u.Val] = true
+			}
+		}
+		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos), Updates: e.updates, Show: e.show, Close: e.closeP})
 	}
 	if len(unresolved) > 0 {
 		sort.Strings(unresolved)
@@ -672,6 +754,7 @@ func (a *analyzer) flow() (*model.Flow, error) {
 		usedVars(i.cond, used)
 		f.Init = append(f.Init, model.Init{Panel: i.panel, Cond: i.cond, Pos: a.pos(i.pos)})
 	}
+	a.mergeUpdateDomains()
 	f.Vars = a.reg.vars(used)
 	for p := range reach {
 		pos := ""
@@ -692,6 +775,18 @@ func (a *analyzer) flow() (*model.Flow, error) {
 	}
 	sort.Slice(f.Coverage.Missed, func(i, j int) bool { return posLess(f.Coverage.Missed[i], f.Coverage.Missed[j]) })
 	return f, nil
+}
+
+// mergeUpdateDomains gives an input assigned into a state enum every value
+// accepted by its target. The renderer narrows mixed inputs per target.
+func (a *analyzer) mergeUpdateDomains() {
+	for input, targets := range a.inputTargets {
+		for target := range targets {
+			for value := range a.reg.domain[target] {
+				a.reg.domain[input][value] = true
+			}
+		}
+	}
 }
 
 // --- helpers ---
