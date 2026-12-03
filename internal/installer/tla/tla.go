@@ -19,8 +19,9 @@ var tmplText string
 var tmpl = template.Must(template.New("t").Parse(tmplText))
 
 type action struct {
-	ID                                        int
-	Name, Comment, From, Guard, Quant, Target string
+	ID                         int
+	Name, Comment, From, Guard string
+	Body, Unchanged            string
 }
 
 type group struct {
@@ -29,23 +30,35 @@ type group struct {
 }
 
 type view struct {
-	Module, Vars, CfgVars, Panels, CfgTypeOK, InitQuant string
-	Titles, Labels, Contents                            string
-	InitCases                                           []string
-	Actions                                             []action
-	Groups                                              []group
+	Module, Vars, CfgVars, StateVars, Panels, CfgTypeOK, InitQuant string
+	Titles, Labels, Contents                                       string
+	InitCases                                                      []string
+	Actions                                                        []action
+	Groups                                                         []group
 }
 
 // Render returns module.tla for f. Config (Fixed) vars are state
 // variables chosen in Init; input vars are re-chosen per step with \E.
 func Render(f *model.Flow, module string) ([]byte, error) {
 	r := renderer{vars: map[string]model.Var{}}
-	var cfg, types []string
+	mutable := map[string]bool{}
+	for _, e := range f.Edges {
+		for _, u := range e.Updates {
+			mutable[u.Var] = true
+		}
+	}
+	var cfg, state, fixed, types []string
 	for _, v := range f.Vars {
 		r.vars[v.Name] = v
-		if v.Fixed {
+		if !v.Fixed {
+			continue
+		}
+		fixed = append(fixed, v.Name)
+		types = append(types, v.Name+` \in `+domain(v))
+		if mutable[v.Name] {
+			state = append(state, v.Name)
+		} else {
 			cfg = append(cfg, v.Name)
-			types = append(types, v.Name+` \in `+domain(v))
 		}
 	}
 	vw := view{
@@ -53,8 +66,9 @@ func Render(f *model.Flow, module string) ([]byte, error) {
 		Titles:    textMap(f.Titles),
 		Labels:    textMap(f.Labels),
 		Contents:  textMap(f.Contents),
-		Vars:      strings.Join(append([]string{"panel"}, cfg...), ", "),
+		Vars:      strings.Join(append([]string{"panel", "visiblePanels"}, fixed...), ", "),
 		CfgVars:   strings.Join(cfg, ", "),
+		StateVars: strings.Join(append([]string{"visiblePanels"}, state...), ", "),
 		CfgTypeOK: "TRUE",
 	}
 	if len(types) > 0 {
@@ -72,6 +86,7 @@ func Render(f *model.Flow, module string) ([]byte, error) {
 			}
 		}
 		parts = append(parts, fmt.Sprintf("panel = %q", in.Panel))
+		parts = append(parts, fmt.Sprintf("visiblePanels = {%q}", in.Panel))
 		vw.InitCases = append(vw.InitCases, "("+strings.Join(parts, ` /\ `)+")")
 		initConds = append(initConds, in.Cond)
 	}
@@ -85,20 +100,51 @@ func Render(f *model.Flow, module string) ([]byte, error) {
 			panels[t] = true
 			to = append(to, fmt.Sprintf("%q", t))
 		}
-		a := action{
-			ID:      e.ID,
-			Guard:   "TRUE",
-			Name:    fmt.Sprintf("E_%d", e.ID),
-			Comment: fmt.Sprintf("go: %s  %s -%s-> %s", e.Pos, e.From, e.Trigger, strings.Join(e.To, "|")),
-			From:    e.From,
-			Quant:   r.quant(e.Cond),
-			Target:  "panel' = " + to[0],
-		}
-		if e.Cond.Op != "true" {
-			a.Guard = r.cond(e.Cond)
-		}
+		target := "panel' = " + to[0]
 		if len(to) > 1 {
-			a.Target = `panel' \in {` + strings.Join(to, ", ") + "}"
+			target = `panel' \in {` + strings.Join(to, ", ") + "}"
+		}
+		values := map[string]string{}
+		for _, name := range state {
+			values[name] = name
+		}
+		var conds []*model.Cond
+		conds = append(conds, e.Cond)
+		for _, u := range e.Updates {
+			conds = append(conds, u.Cond)
+			value := r.updateValue(u)
+			if u.Cond != nil {
+				value = "IF " + r.condWithValues(u.Cond, values) + " THEN " + value + " ELSE " + values[u.Var]
+			}
+			values[u.Var] = value
+		}
+		guard := r.condWithValues(e.Cond, values)
+		changes := []string{guard, target}
+		for _, name := range state {
+			if values[name] != name {
+				changes = append(changes, name+"' = "+values[name])
+			}
+		}
+		changes = append(changes, visibleUpdate(e.Show, e.Close))
+		unchanged := append([]string{}, cfg...)
+		for _, name := range state {
+			if values[name] == name {
+				unchanged = append(unchanged, name)
+			}
+		}
+		inputs := make([]string, 0, len(e.Updates))
+		for _, u := range e.Updates {
+			inputs = append(inputs, u.Val)
+		}
+		quant := r.quantFor(conds, inputs)
+		a := action{
+			ID:        e.ID,
+			Guard:     quant + guard,
+			Name:      fmt.Sprintf("E_%d", e.ID),
+			Comment:   fmt.Sprintf("go: %s  %s -%s-> %s", e.Pos, e.From, e.Trigger, strings.Join(e.To, "|")),
+			From:      e.From,
+			Body:      quant + "(" + strings.Join(changes, ` /\ `) + ")",
+			Unchanged: strings.Join(unchanged, ", "),
 		}
 		vw.Actions = append(vw.Actions, a)
 		succ[e.From] = append(succ[e.From], fmt.Sprintf("(IF G_%d THEN {%s} ELSE {})", e.ID, strings.Join(to, ", ")))
@@ -140,17 +186,27 @@ func domain(v model.Var) string {
 	return "{" + strings.Join(q, ", ") + "}"
 }
 
-func (r renderer) cond(c *model.Cond) string {
-	switch c.Op {
-	case "true":
+func (r renderer) cond(c *model.Cond) string { return r.condWithValues(c, nil) }
+
+func (r renderer) condWithValues(c *model.Cond, values map[string]string) string {
+	if c == nil || c.Op == "true" {
 		return "TRUE"
+	}
+	switch c.Op {
 	case "var":
-		if c.Val != "" {
-			return fmt.Sprintf("%s = %q", c.Var, c.Val)
+		value := c.Var
+		if values != nil && values[c.Var] != "" {
+			value = values[c.Var]
 		}
-		return c.Var
+		if c.Val != "" {
+			if strings.ContainsAny(value, " ()") {
+				value = "(" + value + ")"
+			}
+			return fmt.Sprintf("%s = %q", value, c.Val)
+		}
+		return value
 	case "not":
-		return "~(" + r.cond(c.Args[0]) + ")"
+		return "~(" + r.condWithValues(c.Args[0], values) + ")"
 	}
 	op := ` /\ `
 	if c.Op == "or" {
@@ -158,16 +214,28 @@ func (r renderer) cond(c *model.Cond) string {
 	}
 	var parts []string
 	for _, a := range c.Args {
-		parts = append(parts, r.cond(a))
+		parts = append(parts, r.condWithValues(a, values))
 	}
 	return "(" + strings.Join(parts, op) + ")"
 }
 
+func (r renderer) updateValue(u model.Update) string {
+	if u.Val == "TRUE" || u.Val == "FALSE" || r.vars[u.Val].Name != "" {
+		return u.Val
+	}
+	return fmt.Sprintf("%q", u.Val)
+}
+
 // quant is `\E x \in D, ... : ` over the input vars used by cs, or "".
-func (r renderer) quant(cs ...*model.Cond) string {
+func (r renderer) quant(cs ...*model.Cond) string { return r.quantFor(cs, nil) }
+
+func (r renderer) quantFor(cs []*model.Cond, vals []string) string {
 	used := map[string]bool{}
 	var walk func(*model.Cond)
 	walk = func(c *model.Cond) {
+		if c == nil {
+			return
+		}
 		if c.Op == "var" && !r.vars[c.Var].Fixed {
 			used[c.Var] = true
 		}
@@ -177,6 +245,11 @@ func (r renderer) quant(cs ...*model.Cond) string {
 	}
 	for _, c := range cs {
 		walk(c)
+	}
+	for _, value := range vals {
+		if v := r.vars[value]; v.Name != "" && !v.Fixed {
+			used[value] = true
+		}
 	}
 	var names []string
 	for n := range used {
@@ -191,6 +264,26 @@ func (r renderer) quant(cs ...*model.Cond) string {
 		qs = append(qs, n+` \in `+domain(r.vars[n]))
 	}
 	return `\E ` + strings.Join(qs, ", ") + " : "
+}
+
+// visibleUpdate applies a navigation handler's Show and Close calls.
+func visibleUpdate(show, close []string) string {
+	if len(show) == 0 {
+		show = []string{"panel'"}
+	}
+	set := func(panels []string) string {
+		var values []string
+		for _, panel := range panels {
+			if panel == "panel'" {
+				values = append(values, panel)
+			} else {
+				values = append(values, fmt.Sprintf("%q", panel))
+			}
+		}
+		sort.Strings(values)
+		return "{" + strings.Join(values, ", ") + "}"
+	}
+	return "visiblePanels' = (visiblePanels \\cup " + set(show) + ") \\ " + set(close)
 }
 
 // textMap renders panel -> strings as a TLA+ function panel -> set of strings.

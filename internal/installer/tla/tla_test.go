@@ -71,6 +71,51 @@ func TestSANY(t *testing.T) {
 	}
 }
 
+func TestRendersStateUpdatesAndVisiblePanels(t *testing.T) {
+	f := &model.Flow{
+		Vars: []model.Var{
+			{Name: "config_Install_Mode", Kind: "enum", Domain: []string{"ModeCreate", "ModeInstall", "ModeJoin", "OTHER"}, Fixed: true},
+			{Name: "config_Install_Role", Kind: "enum", Domain: []string{"RoleDefault", "OTHER"}, Fixed: true},
+			{Name: "installModeOnly", Kind: "bool", Fixed: true},
+			{Name: "selected", Kind: "enum", Domain: []string{"ModeCreate", "ModeInstall", "ModeJoin", "OTHER"}},
+		},
+		Init: []model.Init{{Panel: "askCreatePanel", Cond: &model.Cond{Op: "true"}}},
+		Edges: []model.Edge{{
+			ID: 1, From: "askCreatePanel", Trigger: "Enter", To: []string{"askRolePanel"},
+			Cond: &model.Cond{Op: "var", Var: "config_Install_Mode", Val: "ModeJoin"},
+			Updates: []model.Update{
+				{Var: "config_Install_Mode", Val: "selected"},
+				{Var: "installModeOnly", Val: "FALSE"},
+				{Var: "installModeOnly", Val: "TRUE", Cond: &model.Cond{Op: "var", Var: "selected", Val: "ModeInstall"}},
+				{Var: "config_Install_Role", Val: "RoleDefault", Cond: &model.Cond{Op: "var", Var: "selected", Val: "ModeCreate"}},
+			},
+			Show: []string{"askRolePanel"}, Close: []string{"askCreatePanel"},
+		}},
+	}
+	out, err := Render(f, "installer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	for _, want := range []string{
+		"VARIABLES panel, visiblePanels, config_Install_Mode, config_Install_Role, installModeOnly",
+		"stateVars == <<visiblePanels, config_Install_Mode, config_Install_Role, installModeOnly>>",
+		`/\ \E selected \in`,
+		`config_Install_Mode' = selected`,
+		`installModeOnly' = IF selected = "ModeInstall" THEN TRUE ELSE FALSE`,
+		`config_Install_Role' = IF selected = "ModeCreate" THEN "RoleDefault" ELSE config_Install_Role`,
+		`visiblePanels' = (visiblePanels \cup {"askRolePanel"}) \ {"askCreatePanel"}`,
+		"UNCHANGED <<>>",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q in:\n%s", want, s)
+		}
+	}
+	if strings.Contains(strings.Split(s, "\n")[3], "selected") {
+		t.Errorf("input selected must not be a TLA+ state variable:\n%s", s)
+	}
+}
+
 func TestInitOverride(t *testing.T) {
 	f := &model.Flow{
 		Vars: []model.Var{{Name: "v", Go: "v", Kind: "bool", Fixed: true}},
@@ -84,8 +129,8 @@ func TestInitOverride(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`(TRUE /\ ~(v) /\ panel = "askCreatePanel")`,
-		`(v /\ panel = "installPanel")`,
+		`(TRUE /\ ~(v) /\ panel = "askCreatePanel" /\ visiblePanels = {"askCreatePanel"})`,
+		`(v /\ panel = "installPanel" /\ visiblePanels = {"installPanel"})`,
 		`Next == FALSE`,
 	} {
 		if !strings.Contains(string(out), want) {

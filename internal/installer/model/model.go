@@ -34,7 +34,7 @@ type Init struct {
 // Update records one state-variable assignment made by a nav handler.
 type Update struct {
 	Var  string `json:"var"`            // TLA+ variable name
-	Val  string `json:"val,omitempty"` // literal value; "" means use Cond
+	Val  string `json:"val,omitempty"` // literal value or input-variable name
 	Cond *Cond  `json:"cond,omitempty"` // set when assignment is conditional
 }
 
