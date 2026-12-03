@@ -49,20 +49,19 @@ func TestReadableReport(t *testing.T) {
 		Focus:       []string{"panel", "config_Install_Role", "visiblePanels"},
 	}}}
 	r := Explain(witnessTrace, reportFlow(), opts)
-	wantAll(t, r, "TLC: invariant WitnessDiskPage", "Expected", opts.Properties["WitnessDiskPage"].Expectation,
-		"Why it failed", opts.Properties["WitnessDiskPage"].Why, "Violation state", `config_Install_Role = "RoleWitness"`,
-		`visiblePanels = {"diskPanel", "dataDiskPanel"}`, "Counterexample path", "addRole.Enter handler @ /source/console/console.go:10",
-		"showDiskPage @ /source/console/console.go:15", "showNext @ /source/console/console.go:20",
-		"call chain unavailable", "Related outgoing transitions (static; not executed counterexample steps)",
-		"Model notes", "not a runtime stack")
+	wantAll(t, r, "[FAIL] WitnessDiskPage (TLC invariant WitnessDiskPage)", "[Expected]", opts.Properties["WitnessDiskPage"].Expectation,
+		"[Why it failed]", opts.Properties["WitnessDiskPage"].Why, "[Violation]", "Role           RoleWitness",
+		`visiblePanels  {"diskPanel", "dataDiskPanel"}`, "[Path]  src: /source/console", "via  addRole.Enter handler -> showDiskPage -> showNext  (console.go:20)",
+		"call chain unavailable", "[Related transitions]  (static; not executed counterexample steps)",
+		"[Notes]", "not a runtime stack")
 	if strings.Contains(r.Report, "internal_noise =") || strings.Contains(r.Report, "42 states generated") {
 		t.Errorf("default report leaked raw atoms/logs:\n%s", r.Report)
 	}
-	if strings.Count(r.Report, `config_Install_Role: "OTHER" -> "RoleWitness"`) != 1 {
+	if strings.Count(r.Report, `Role: "OTHER" -> "RoleWitness"`) != 1 {
 		t.Errorf("must report the actual change exactly once:\n%s", r.Report)
 	}
-	step2 := strings.Split(strings.Split(r.Report, "step 2:")[1], "step 3:")[0]
-	if strings.Contains(step2, "config_Install_Role:") {
+	step2 := strings.Split(strings.Split(r.Report, "2. askRolePanel")[1], "3. diskPanel")[0]
+	if strings.Contains(step2, "Role:") {
 		t.Errorf("unchanged role must not be reported as a change:\n%s", step2)
 	}
 	if strings.Contains(r.Report, "42 states") {
@@ -74,12 +73,12 @@ func TestReportMultipleInitialAssignments(t *testing.T) {
 	f := reportFlow()
 	f.Init = append(f.Init, model.Init{Panel: "askRolePanel", Pos: "console.go:99"})
 	r := Explain(witnessTrace, f, Options{SourceDir: "/source/console"})
-	wantAll(t, r, "/source/console/console.go:1 | /source/console/console.go:99 (candidate assignments)")
+	wantAll(t, r, "console.go:1 | console.go:99 (candidate assignments)")
 }
 
 func TestReportFallbackAndVerbose(t *testing.T) {
 	r := Explain(witnessTrace, reportFlow())
-	wantAll(t, r, "Expected", "WitnessDiskPage must hold", "Why it failed", "evaluated to FALSE", "Counterexample path")
+	wantAll(t, r, "[Expected]", "WitnessDiskPage must hold", "[Why it failed]", "evaluated to FALSE", "[Path]")
 	verbose := Explain(witnessTrace, reportFlow(), Options{Verbose: true})
 	wantAll(t, verbose, "Raw TLC output", witnessTrace)
 }
@@ -94,9 +93,9 @@ func TestReportInitialViolationAndLoop(t *testing.T) {
 	if r.Kind != "invariant WitnessDiskPage" {
 		t.Fatalf("initial violation classified as %q", r.Kind)
 	}
-	wantAll(t, r, "Violation state", `panel = "dataDiskPanel"`, "step 1: start at dataDiskPanel")
+	wantAll(t, r, "[Violation]", "dataDiskPanel", "1. start at dataDiskPanel")
 	loop := Explain(strings.Replace(witnessTrace, "Error: Invariant WitnessDiskPage is violated.", "Error: Temporal properties were violated.", 1)+"Back to state 2: <E_2>\n", reportFlow())
-	wantAll(t, loop, "loops back to step 2", "Why it failed")
+	wantAll(t, loop, "loops back to step 2", "[Why it failed]")
 	stutter := Explain("Error: Temporal properties were violated.\nState 1: <Initial predicate>\n/\\ panel = \"diskPanel\"\nState 2: Stuttering\n", reportFlow())
 	wantAll(t, stutter, "stutters forever at diskPanel")
 }

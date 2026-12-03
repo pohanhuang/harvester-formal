@@ -33,7 +33,7 @@ func TestReadableReportCLI(t *testing.T) {
 			if code != 2 {
 				t.Fatalf("exit %d, want violation 2:\n%s", code, result)
 			}
-			for _, want := range []string{"Expected", "Join must not enter Create-only panels.", "Why it failed", "A Create-only panel is focused in Join mode.", "Counterexample path", "addAskRolePanel.Enter handler", filepath.Join(src, "console.go:49"), "source call chain", "not executed counterexample steps"} {
+			for _, want := range []string{"[Expected]", "Join must not enter Create-only panels.", "[Why it failed]", "A Create-only panel is focused in Join mode.", "[Path]", "addAskRolePanel.Enter handler", "console.go:49", "via  ", "not executed counterexample steps"} {
 				if !strings.Contains(result, want) {
 					t.Errorf("missing %q:\n%s", want, result)
 				}

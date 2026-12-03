@@ -108,8 +108,8 @@ Dead ends are left to the deadlock check, so this only flags inescapable loops.
 
 ## Reading failures
 
-The default report shows **Expected**, **Why it failed**, the **Violation state**,
-and the **Counterexample path**. Each mapped step includes a source call chain
+The default report shows **[Expected]**, **[Why it failed]**, the **[Violation]**,
+and the **[Path]**. Each mapped step includes a `via` call chain
 from the registered handler through helpers to the navigation call, with absolute
 Go source locations. State changes compare adjacent trace states; unrelated input
 atoms are hidden.
@@ -133,7 +133,7 @@ changes. Missing descriptions fall back to a generic explanation; invalid JSON,
 unknown metadata fields, or empty expectations are tool errors. Keep metadata in
 sync with property names and semantics. The built-in installer includes it.
 
-**Related outgoing transitions** are statically extracted branches from the
+**[Related transitions]** are statically extracted branches from the
 violation panel, with symbolic guards. They are **not additional executed trace
 steps**, and a guard may not be enabled in the final state. These branches help
 locate suspicious code; they do not establish a unique root cause. Dynamically

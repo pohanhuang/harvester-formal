@@ -48,12 +48,12 @@ func TestExplainDeadlock(t *testing.T) {
 		t.Fatalf("got %+v", r)
 	}
 	wantAll(t, r,
-		"config_Install_Mode = \"OTHER\"",
-		"askCreatePanel -Enter-> clusterNetworkPanel @ console.go:38",
-		"passwordPanel -Enter-> diskPanel @ console.go:83",
-		"deadlock at diskPanel",
+		"Mode  ", "OTHER",
+		"askCreatePanel -Enter-> clusterNetworkPanel  console.go:38",
+		"passwordPanel -Enter-> diskPanel  console.go:83",
+		"diskPanel: no transition enabled",
 		"registered @ console.go:108",
-		"diskPanel -Enter-> installPanel @ console.go:104", // the edge that should have fired
+		"diskPanel -Enter-> installPanel  console.go:104", // the edge that should have fired
 	)
 }
 
@@ -62,7 +62,7 @@ func TestExplainInvariant(t *testing.T) {
 	if r.Kind != "invariant JoinNeverCreateOnly" {
 		t.Fatalf("got %+v", r)
 	}
-	wantAll(t, r, `config_Install_Mode = "ModeJoin"`, "askRolePanel -Enter-> clusterNetworkPanel @ console.go:49")
+	wantAll(t, r, "ModeJoin", "askRolePanel -Enter-> clusterNetworkPanel  console.go:49")
 }
 
 func TestExplainLiveness(t *testing.T) {

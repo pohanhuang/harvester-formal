@@ -191,53 +191,65 @@ func renderReport(kind string, tr trace, f *model.Flow, opts Options) string {
 		}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "TLC: %s\nFAIL: %s\n\nExpected\n  %s\n\nWhy it failed\n  %s\n", kind, name, property.Expectation, property.Why)
+	fmt.Fprintf(&b, "[FAIL] %s (TLC %s)\n\n[Expected]\n  %s\n\n[Why it failed]\n  %s\n", name, kind, property.Expectation, property.Why)
 	if len(tr.States) == 0 {
-		b.WriteString("\nCounterexample path unavailable; use --verbose for the TLC output.\n")
+		b.WriteString("\n[Path]\n  unavailable; use --verbose for the TLC output.\n")
 		return b.String()
 	}
 	names := focusNames(property, f)
 	final := tr.States[len(tr.States)-1]
-	b.WriteString("\nViolation state\n")
-	for _, name := range names {
-		if value, ok := final.Values[name]; ok {
-			fmt.Fprintf(&b, "  %s = %s\n", name, value)
+	b.WriteString("\n[Violation]\n")
+	width := 0
+	for _, n := range names {
+		if _, ok := final.Values[n]; ok && len(shortVar(n)) > width {
+			width = len(shortVar(n))
+		}
+	}
+	for _, n := range names {
+		if value, ok := final.Values[n]; ok {
+			fmt.Fprintf(&b, "  %-*s  %s\n", width, shortVar(n), strings.Trim(value, `"`+" "))
 		}
 	}
 	edges := map[string]model.Edge{}
 	for _, e := range f.Edges {
 		edges[fmt.Sprintf("E_%d", e.ID)] = e
 	}
-	b.WriteString("\nCounterexample path\n")
+	b.WriteString("\n[Path]")
+	if !opts.Verbose && opts.SourceDir != "" {
+		fmt.Fprintf(&b, "  src: %s", opts.SourceDir)
+	}
+	b.WriteString("\n")
 	for i, state := range tr.States {
 		panel := statePanel(state)
 		if i == 0 {
-			fmt.Fprintf(&b, "  step %d: start at %s @ %s\n", state.Number, panel, initPos(f, panel, opts.SourceDir))
+			fmt.Fprintf(&b, "  %d. start at %s  %s\n", state.Number, panel, initPos(f, panel, opts.SourceDir))
 			continue
 		}
 		previous := tr.States[i-1]
 		if e, ok := edges[state.Action]; ok {
-			fmt.Fprintf(&b, "  step %d: %s -%s-> %s @ %s  [%s]\n", state.Number, statePanel(previous), e.Trigger, panel, sourcePos(e.Pos, opts.SourceDir), state.Action)
+			fmt.Fprintf(&b, "  %d. %s -%s-> %s  %s", state.Number, statePanel(previous), e.Trigger, panel, sourcePos(e.Pos, opts.SourceDir))
+			if opts.Verbose {
+				fmt.Fprintf(&b, "  [%s]", state.Action)
+			}
+			b.WriteString("\n")
 			renderCalls(&b, e, opts.SourceDir)
 		} else {
-			fmt.Fprintf(&b, "  step %d: %s -> %s [%s; call chain unavailable]\n", state.Number, statePanel(previous), panel, state.Action)
+			fmt.Fprintf(&b, "  %d. %s -> %s  [%s; call chain unavailable]\n", state.Number, statePanel(previous), panel, state.Action)
 		}
-		var changes []string
-		for _, name := range names {
-			old, had := previous.Values[name]
-			if value, ok := state.Values[name]; ok && had && value != old && name != "panel" {
-				changes = append(changes, name+": "+old+" -> "+value)
+		prefix := "       set  "
+		for _, n := range names {
+			old, had := previous.Values[n]
+			if value, ok := state.Values[n]; ok && had && value != old && n != "panel" {
+				fmt.Fprintf(&b, "%s%s: %s -> %s\n", prefix, shortVar(n), old, value)
+				prefix = "            "
 			}
-		}
-		if len(changes) > 0 {
-			fmt.Fprintf(&b, "    changes: %s\n", strings.Join(changes, "; "))
 		}
 	}
 	if tr.Ending != "" {
 		fmt.Fprintf(&b, "  %s\n", tr.Ending)
 	}
 	if kind == "deadlock" {
-		fmt.Fprintf(&b, "\ndeadlock at %s: no transition enabled (registered @ %s)\n", statePanel(final), sourcePos(panelPos(f, statePanel(final)), opts.SourceDir))
+		fmt.Fprintf(&b, "\n[Deadlock]\n  %s: no transition enabled (registered @ %s)\n", statePanel(final), sourcePos(panelPos(f, statePanel(final)), opts.SourceDir))
 	}
 	var outgoing []model.Edge
 	for _, edge := range f.Edges {
@@ -246,30 +258,37 @@ func renderReport(kind string, tr trace, f *model.Flow, opts Options) string {
 		}
 	}
 	if len(outgoing) > 0 {
-		b.WriteString("\nRelated outgoing transitions (static; not executed counterexample steps)\n")
+		b.WriteString("\n[Related transitions]  (static; not executed counterexample steps)\n")
 		for _, edge := range outgoing {
-			fmt.Fprintf(&b, "  %s -%s-> %s @ %s\n", edge.From, edge.Trigger, strings.Join(edge.To, "|"), sourcePos(edge.Pos, opts.SourceDir))
-			fmt.Fprintf(&b, "    guard (symbolic): %s\n", guardText(edge.Cond, f))
+			fmt.Fprintf(&b, "  %s -%s-> %s  %s\n", edge.From, edge.Trigger, strings.Join(edge.To, "|"), sourcePos(edge.Pos, opts.SourceDir))
+			fmt.Fprintf(&b, "       guard (symbolic): %s\n", guardText(edge.Cond, f))
 			renderCalls(&b, edge, opts.SourceDir)
 		}
 	} else if kind == "deadlock" {
 		b.WriteString("  no handler on this panel calls the nav func\n")
 	}
-	b.WriteString("\nModel notes\n  OTHER is an abstract value, not a literal installer setting.\n  This is a model counterexample; source call chains are static, not a runtime stack.\n  Static outgoing transitions are investigation evidence, not proof of a unique root cause.\n  Use --verbose for all model atoms and raw TLC output.\n")
-	return b.String()
+	b.WriteString("\n[Notes]\n  OTHER is an abstract value, not a literal installer setting.\n  This is a model counterexample; source call chains are static, not a runtime stack.\n  Static outgoing transitions are investigation evidence, not proof of a unique root cause.\n  Use --verbose for all model atoms and raw TLC output.\n")
+	out := b.String()
+	if !opts.Verbose && opts.SourceDir != "" {
+		out = strings.ReplaceAll(out, strings.TrimSuffix(opts.SourceDir, "/")+"/", "")
+	}
+	return out
 }
+
+func shortVar(n string) string { return strings.TrimPrefix(n, "config_Install_") }
 
 func renderCalls(b *strings.Builder, edge model.Edge, dir string) {
 	if len(edge.Calls) == 0 {
-		b.WriteString("    call chain unavailable\n")
+		b.WriteString("       via  call chain unavailable\n")
 	} else {
-		b.WriteString("    source call chain:\n")
+		names := make([]string, len(edge.Calls))
 		for i, call := range edge.Calls {
-			fmt.Fprintf(b, "      %s%s @ %s\n", strings.Repeat("  ", i), call.Func, sourcePos(call.Pos, dir))
+			names[i] = call.Func
 		}
+		fmt.Fprintf(b, "       via  %s  (%s)\n", strings.Join(names, " -> "), sourcePos(edge.Calls[len(edge.Calls)-1].Pos, dir))
 	}
 	if edge.Dynamic {
-		b.WriteString("    dynamic target: over-approximated, not a uniquely resolved runtime call\n")
+		b.WriteString("       dynamic target: over-approximated, not a uniquely resolved runtime call\n")
 	}
 }
 

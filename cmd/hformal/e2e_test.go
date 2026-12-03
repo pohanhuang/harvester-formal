@@ -112,7 +112,7 @@ func TestWitnessDiskPageInvariant(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("exit %d, want 2:\n%s", code, out)
 	}
-	for _, want := range []string{"invariant WitnessDiskPage", "config_Install_Role", "RoleWitness"} {
+	for _, want := range []string{"invariant WitnessDiskPage", "Role", "RoleWitness"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q:\n%s", want, out)
 		}
@@ -135,7 +135,7 @@ func TestRemovedEnterDeadlocks(t *testing.T) {
 	if code != 2 {
 		t.Errorf("exit %d, want 2", code)
 	}
-	for _, want := range []string{"TLC: deadlock", "deadlock at diskPanel", "registered @ /", "passwordPanel -Enter-> diskPanel @ /", "/src/console.go:83"} {
+	for _, want := range []string{"TLC deadlock", "[Deadlock]", "diskPanel: no transition enabled", "registered @ ", "passwordPanel -Enter-> diskPanel  console.go:83"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q:\n%s", want, s)
 		}
@@ -149,7 +149,7 @@ func TestJoinViolation(t *testing.T) {
 	if code != 2 {
 		t.Errorf("exit %d, want 2", code)
 	}
-	for _, want := range []string{"invariant JoinNeverCreateOnly", `config_Install_Mode = "ModeJoin"`, "askRolePanel -Enter-> clusterNetworkPanel @ /", "/src/console.go:49"} {
+	for _, want := range []string{"invariant JoinNeverCreateOnly", "Mode  ", "ModeJoin", "askRolePanel -Enter-> clusterNetworkPanel  console.go:49"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q:\n%s", want, s)
 		}
@@ -190,7 +190,7 @@ func TestTrapViolatesEventuallyInstall(t *testing.T) {
 	if code != 2 {
 		t.Errorf("exit %d, want 2", code)
 	}
-	for _, want := range []string{"invariant EventuallyInstall", "step 1: start at askCreatePanel @ /", "/src/console.go:23", "config_Install_Mode ="} {
+	for _, want := range []string{"invariant EventuallyInstall", "1. start at askCreatePanel  console.go:23", "Mode"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q:\n%s", want, s)
 		}
