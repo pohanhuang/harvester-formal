@@ -34,8 +34,14 @@ type Init struct {
 // Update records one state-variable assignment made by a nav handler.
 type Update struct {
 	Var  string `json:"var"`            // TLA+ variable name
-	Val  string `json:"val,omitempty"` // literal value or input-variable name
+	Val  string `json:"val,omitempty"`  // literal value or input-variable name
 	Cond *Cond  `json:"cond,omitempty"` // set when assignment is conditional
+}
+
+// Call identifies a statically resolved handler or callee at its source site.
+type Call struct {
+	Func string `json:"func"`
+	Pos  string `json:"pos"`
 }
 
 type Edge struct {
@@ -46,6 +52,7 @@ type Edge struct {
 	To      []string `json:"to"`
 	Dynamic bool     `json:"dynamic"`
 	Pos     string   `json:"pos"`
+	Calls   []Call   `json:"calls,omitempty"`
 	Updates []Update `json:"updates,omitempty"` // state changes on this transition
 	Show    []string `json:"show,omitempty"`    // all panels passed to showNext
 	Close   []string `json:"close,omitempty"`   // panels passed to CloseElements

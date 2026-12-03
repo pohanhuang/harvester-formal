@@ -34,6 +34,7 @@ type edge struct {
 	closeP        []string // panels hidden in this handler
 	dynamic       bool
 	pos           token.Pos
+	calls         []model.Call
 }
 
 type initCase struct {
@@ -74,6 +75,7 @@ type ctx struct {
 	track         string // entry scan: record assignments to this var (initPanel)
 	env           map[string]binding
 	views         map[string]string // local widget variable -> panel
+	calls         []model.Call
 	updates       []model.Update
 	closeP        []string // accumulated hidden panels for the current handler
 }
@@ -248,7 +250,8 @@ func (a *analyzer) handler(from, trigger string, e ast.Expr, fd *ast.FuncDecl, o
 	for v, p := range owners {
 		views[v] = p
 	}
-	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}, views: views})
+	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}, views: views,
+		calls: []model.Call{{Func: fd.Name.Name + "." + trigger + " handler", Pos: a.pos(e.Pos())}}})
 }
 
 // update records assignments to the deliberately small mutable-state surface.
@@ -521,6 +524,9 @@ func (a *analyzer) walkExpr(n ast.Node, conds []*model.Cond, cx *ctx) {
 
 func (a *analyzer) call(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
 	name, isSel := callName(call)
+	before := cx.calls
+	cx.calls = append(append([]model.Call(nil), before...), model.Call{Func: a.reg.str(call.Fun), Pos: a.pos(call.Pos())})
+	defer func() { cx.calls = before }()
 	if name == a.o.Nav {
 		if cx.from != "" {
 			a.reached[call.Pos()] = true
@@ -536,7 +542,7 @@ func (a *analyzer) call(call *ast.CallExpr, conds []*model.Cond, cx *ctx) {
 			}
 			to, dyn := a.targets(call, cx)
 			show := a.showPanels(call, cx)
-			a.emit(edge{from: cx.from, trigger: cx.trigger, cond: and(conds...), to: to, updates: append([]model.Update(nil), cx.updates...), show: show, closeP: append([]string(nil), cx.closeP...), dynamic: dyn, pos: call.Pos()})
+			a.emit(edge{from: cx.from, trigger: cx.trigger, cond: and(conds...), to: to, updates: append([]model.Update(nil), cx.updates...), show: show, closeP: append([]string(nil), cx.closeP...), dynamic: dyn, pos: call.Pos(), calls: append([]model.Call(nil), cx.calls...)})
 		}
 		return
 	}
@@ -591,6 +597,7 @@ func (a *analyzer) emitDiskPageEdges(call *ast.CallExpr, conds []*model.Cond, cx
 		show:    []string{"diskPanel"},
 		closeP:  append([]string(nil), cx.closeP...),
 		pos:     call.Pos(),
+		calls:   append([]model.Call(nil), cx.calls...),
 	})
 	// Non-Witness: all disk panels possible (over-approximated, dynamic).
 	to, dyn := a.targets(call, cx)
@@ -599,7 +606,7 @@ func (a *analyzer) emitDiskPageEdges(call *ast.CallExpr, conds []*model.Cond, cx
 		from: cx.from, trigger: cx.trigger,
 		cond: and(append(conds, not(roleWitness))...),
 		to:   to, updates: append([]model.Update(nil), cx.updates...), show: show, closeP: append([]string(nil), cx.closeP...),
-		dynamic: dyn, pos: call.Pos(),
+		dynamic: dyn, pos: call.Pos(), calls: append([]model.Call(nil), cx.calls...),
 	})
 }
 
@@ -735,7 +742,7 @@ func (a *analyzer) closuresOf(fd *ast.FuncDecl) map[string][]*ast.FuncLit {
 }
 
 func (a *analyzer) emit(e edge) {
-	k := e.from + "|" + e.trigger + "|" + condKey(e.cond) + "|" + strings.Join(e.to, ",") + "|" + a.pos(e.pos)
+	k := e.from + "|" + e.trigger + "|" + condKey(e.cond) + "|" + strings.Join(e.to, ",") + "|" + a.pos(e.pos) + "|" + fmt.Sprint(e.calls)
 	if !a.seen[k] {
 		a.seen[k] = true
 		a.edges = append(a.edges, e)
@@ -782,7 +789,7 @@ func (a *analyzer) flow() (*model.Flow, error) {
 				used[u.Val] = true
 			}
 		}
-		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos), Updates: e.updates, Show: e.show, Close: e.closeP})
+		f.Edges = append(f.Edges, model.Edge{From: e.from, Trigger: e.trigger, Cond: e.cond, To: e.to, Dynamic: e.dynamic, Pos: a.pos(e.pos), Calls: e.calls, Updates: e.updates, Show: e.show, Close: e.closeP})
 	}
 	if len(unresolved) > 0 {
 		sort.Strings(unresolved)

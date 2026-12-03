@@ -96,6 +96,20 @@
       ],
       "dynamic": false,
       "pos": "console.go:20",
+      "calls": [
+        {
+          "func": "addAskCreatePanel.Enter handler",
+          "pos": "console.go:34"
+        },
+        {
+          "func": "showRolePage",
+          "pos": "console.go:36"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:20"
+        }
+      ],
       "show": [
         "askRolePanel"
       ]
@@ -119,6 +133,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:38",
+      "calls": [
+        {
+          "func": "addAskCreatePanel.Enter handler",
+          "pos": "console.go:34"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:38"
+        }
+      ],
       "show": [
         "clusterNetworkPanel"
       ]
@@ -135,6 +159,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:49",
+      "calls": [
+        {
+          "func": "addAskRolePanel.Enter handler",
+          "pos": "console.go:48"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:49"
+        }
+      ],
       "show": [
         "passwordPanel"
       ]
@@ -151,6 +185,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:52",
+      "calls": [
+        {
+          "func": "addAskRolePanel.Esc handler",
+          "pos": "console.go:51"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:52"
+        }
+      ],
       "show": [
         "askCreatePanel"
       ]
@@ -167,6 +211,20 @@
       ],
       "dynamic": false,
       "pos": "console.go:61",
+      "calls": [
+        {
+          "func": "addClusterNetworkPanel.Enter handler",
+          "pos": "console.go:63"
+        },
+        {
+          "func": "next",
+          "pos": "console.go:63"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:61"
+        }
+      ],
       "show": [
         "passwordPanel"
       ]
@@ -183,6 +241,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:65",
+      "calls": [
+        {
+          "func": "addClusterNetworkPanel.Esc handler",
+          "pos": "console.go:64"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:65"
+        }
+      ],
       "show": [
         "askCreatePanel"
       ]
@@ -205,6 +273,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:83",
+      "calls": [
+        {
+          "func": "addPasswordPanel.Enter handler",
+          "pos": "console.go:75"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:83"
+        }
+      ],
       "show": [
         "diskPanel"
       ]
@@ -223,6 +301,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:88",
+      "calls": [
+        {
+          "func": "addPasswordPanel.Esc handler",
+          "pos": "console.go:85"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:88"
+        }
+      ],
       "show": [
         "askRolePanel"
       ]
@@ -246,6 +334,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:90",
+      "calls": [
+        {
+          "func": "addPasswordPanel.Esc handler",
+          "pos": "console.go:85"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:90"
+        }
+      ],
       "show": [
         "clusterNetworkPanel"
       ]
@@ -262,6 +360,16 @@
       ],
       "dynamic": false,
       "pos": "console.go:104",
+      "calls": [
+        {
+          "func": "addDiskPanel.Enter handler",
+          "pos": "console.go:103"
+        },
+        {
+          "func": "showNext",
+          "pos": "console.go:104"
+        }
+      ],
       "show": [
         "installPanel"
       ]
