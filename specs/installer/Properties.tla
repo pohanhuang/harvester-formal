@@ -105,4 +105,7 @@ EventuallyInstall == \E p \in Reachable : p \in Terminal \/ Succ(p) = {}
 
 \* Confirming the install must still be able to reach installPanel (upgradePanel does not count).
 ConfirmReachesInstall == panel = "confirmInstallPanel" => "installPanel" \in Reachable
+
+\* The static IPv4 form keeps all its fields: showing the mask means showing the gateway.
+StaticNetworkComplete == "addrMaskPanel" \in visiblePanels => "gatewayPanel" \in visiblePanels
 ====

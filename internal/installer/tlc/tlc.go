@@ -50,6 +50,9 @@ func Run(dir string, f *model.Flow, jar string, options ...Options) (*Result, er
 	}
 	defer os.RemoveAll(meta)
 	var fails []*Result
+	if r := downLikeEnter(f, opts.DownLikeEnter); r != nil {
+		fails = append(fails, r)
+	}
 	seen := map[string]bool{}
 	runs := 0
 	for _, cfg := range []string{"MC.cfg", "Nav.cfg"} {
@@ -124,7 +127,7 @@ func merge(fails []*Result) *Result {
 		if x.Kind == "error" {
 			r.Kind = "error"
 		}
-		names = append(names, strings.TrimPrefix(x.Kind, "invariant "))
+		names = append(names, strings.TrimPrefix(strings.TrimPrefix(x.Kind, "invariant "), "static "))
 		reports = append(reports, strings.TrimRight(x.Report, "\n"))
 	}
 	r.Report = strings.Join(reports, "\n\n")

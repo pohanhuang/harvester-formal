@@ -77,7 +77,7 @@ func TestBuiltinMetadata(t *testing.T) {
 	if err := json.Unmarshal(b, &properties); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"TypeInvariant", "JoinNeverCreateOnly", "WitnessDiskPage", "InstallOnlyNeverCreateOnly", "EventuallyInstall", "ConfirmReachesInstall", "TitleKept", "LabelKept", "ContentKept"} {
+	for _, name := range []string{"TypeInvariant", "JoinNeverCreateOnly", "WitnessDiskPage", "InstallOnlyNeverCreateOnly", "StaticNetworkComplete", "EventuallyInstall", "ConfirmReachesInstall", "TitleKept", "LabelKept", "ContentKept"} {
 		if properties[name].Expectation == "" || properties[name].Why == "" {
 			t.Errorf("missing explanation for %s", name)
 		}

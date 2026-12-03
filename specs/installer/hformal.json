@@ -2,5 +2,6 @@
   "dir": "pkg/installer/console",
   "entry": "layoutInstall",
   "nav": "showNext",
-  "fixed": ["alreadyInstalled"]
+  "fixed": ["alreadyInstalled"],
+  "downLikeEnter": ["addrMaskPanel", "addressPanel", "askBondModePanel", "askInterfacePanel", "askNetworkMethodPanel", "askNetworkTypePanel", "askVipMethodPanel", "askVlanIDPanel", "clusterDNSPanel", "clusterPodCIDRPanel", "clusterServiceCIDRPanel", "dataDiskPanel", "diskPanel", "gatewayPanel", "mtuPanel", "passwordPanel", "persistentSizePanel", "skipLonghornDefaultDiskPanel", "vipHwAddrPanel", "vipPanel", "wipeDisksPanel"]
 }

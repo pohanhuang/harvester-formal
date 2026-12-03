@@ -22,9 +22,10 @@ type Property struct {
 }
 
 type Options struct {
-	Verbose    bool
-	SourceDir  string
-	Properties map[string]Property
+	Verbose       bool
+	SourceDir     string
+	Properties    map[string]Property
+	DownLikeEnter []string // panels whose Down must match Enter (hformal.json)
 }
 
 func reportOptions(options []Options) Options {

@@ -102,3 +102,24 @@ func TestMerge(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 }
+
+func TestDownLikeEnter(t *testing.T) {
+	f := &model.Flow{
+		Panels: []model.Panel{{Name: "a"}, {Name: "b"}},
+		Edges: []model.Edge{
+			{From: "a", Trigger: "Enter", To: []string{"b"}, Calls: []model.Call{{Pos: "x.go:1"}}},
+			{From: "a", Trigger: "Down", To: []string{"b"}},
+			{From: "b", Trigger: "Enter", To: []string{"a"}},
+		},
+	}
+	if r := downLikeEnter(f, []string{"a"}); r != nil {
+		t.Errorf("a matches: %s", r.Report)
+	}
+	r := downLikeEnter(f, []string{"a", "b"})
+	if r == nil || !strings.Contains(r.Report, "b\n    Enter -> a") || !strings.Contains(r.Report, "Down  -> (no binding)") {
+		t.Errorf("b must fail: %+v", r)
+	}
+	if r := downLikeEnter(f, []string{"zz"}); r == nil || r.Kind != "error" {
+		t.Errorf("unknown panel must be a tool error: %+v", r)
+	}
+}

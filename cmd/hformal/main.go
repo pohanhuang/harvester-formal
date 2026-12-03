@@ -32,6 +32,8 @@ type config struct {
 	Entry string   `json:"entry"`
 	Nav   string   `json:"nav"`
 	Fixed []string `json:"fixed"`
+	// Panels where Down must lead where Enter does; checked statically on flow.json.
+	DownLikeEnter []string `json:"downLikeEnter"`
 }
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -188,7 +190,7 @@ func check(spec, src string, f *model.Flow, verbose bool, stdout, stderr io.Writ
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	r, err := tlc.Run(spec, f, tlc.DefaultJar(), tlc.Options{Verbose: verbose, SourceDir: dir})
+	r, err := tlc.Run(spec, f, tlc.DefaultJar(), tlc.Options{Verbose: verbose, SourceDir: dir, DownLikeEnter: c.DownLikeEnter})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1

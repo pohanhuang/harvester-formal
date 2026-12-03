@@ -19,6 +19,11 @@
     "why": "At least one Create-only panel remains visible while installModeOnly is true.",
     "focus": ["panel", "installModeOnly", "visiblePanels"]
   },
+  "StaticNetworkComplete": {
+    "expectation": "Whenever the IPv4 mask field (addrMaskPanel) is visible, the gateway field (gatewayPanel) must be visible too.",
+    "why": "The visible panel set contains addrMaskPanel but not gatewayPanel, so the static IPv4 form is missing its gateway field.",
+    "focus": ["panel", "visiblePanels"]
+  },
   "EventuallyInstall": {
     "expectation": "A terminal panel or a dead end must remain reachable from each modeled state; dead ends are checked separately by TLC's deadlock check.",
     "why": "The modeled navigation graph is trapped away from both terminal panels and dead ends in this state.",
