@@ -31,6 +31,13 @@ type Init struct {
 	Pos   string `json:"pos"`
 }
 
+// Update records one state-variable assignment made by a nav handler.
+type Update struct {
+	Var  string `json:"var"`            // TLA+ variable name
+	Val  string `json:"val,omitempty"` // literal value; "" means use Cond
+	Cond *Cond  `json:"cond,omitempty"` // set when assignment is conditional
+}
+
 type Edge struct {
 	ID      int      `json:"id"`
 	From    string   `json:"from"`
@@ -39,6 +46,9 @@ type Edge struct {
 	To      []string `json:"to"`
 	Dynamic bool     `json:"dynamic"`
 	Pos     string   `json:"pos"`
+	Updates []Update `json:"updates,omitempty"` // state changes on this transition
+	Show    []string `json:"show,omitempty"`    // all panels passed to showNext
+	Close   []string `json:"close,omitempty"`   // panels passed to CloseElements
 }
 
 type Coverage struct {
