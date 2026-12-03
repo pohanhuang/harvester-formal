@@ -97,9 +97,20 @@ func TestMerge(t *testing.T) {
 	if r := merge(nil); !r.OK {
 		t.Error("no failures must be OK")
 	}
-	r := merge([]*Result{{Kind: "invariant A", Report: "a\n"}, {Kind: "error", Report: "e"}})
-	if r.OK || r.Kind != "error" || !strings.HasPrefix(r.Report, "2 properties failed: A, error") {
+	r := merge([]*Result{{Kind: "invariant A", Report: "[FAIL] A (TLC invariant A)\n"}, {Kind: "error", Report: "TLC failed:\nboom"}})
+	if r.OK || r.Kind != "error" {
 		t.Errorf("%+v", r)
+	}
+	for _, want := range []string{"2 properties failed:\n  [FAIL 1/2] A\n  [FAIL 2/2] error", "[FAIL 1/2] A (TLC invariant A)", "[FAIL 2/2] error\nTLC failed:"} {
+		if !strings.Contains(r.Report, want) {
+			t.Errorf("missing %q:\n%s", want, r.Report)
+		}
+	}
+	if !strings.HasSuffix(r.Report, "[FAIL 2/2] error") {
+		t.Errorf("summary must also end the report:\n%s", r.Report)
+	}
+	if r := merge([]*Result{{Kind: "invariant A", Report: "[FAIL] A\n"}}); r.Report != "[FAIL] A" {
+		t.Errorf("single failure unchanged: %q", r.Report)
 	}
 }
 

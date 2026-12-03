@@ -239,7 +239,7 @@ func TestAllFailingPropertiesListed(t *testing.T) {
 		s = strings.Replace(s, "Choose installation mode", "Pick a mode", 1)
 		return strings.Replace(s, "Installing Harvester", "Installing", 1)
 	})
-	for _, want := range []string{"2 properties failed", "invariant TitleKept", "invariant ContentKept"} {
+	for _, want := range []string{"2 properties failed", "[FAIL 1/2] TitleKept", "[FAIL 2/2] ContentKept"} {
 		if code != 2 || !strings.Contains(s, want) {
 			t.Errorf("exit %d, missing %q:\n%s", code, want, s)
 		}

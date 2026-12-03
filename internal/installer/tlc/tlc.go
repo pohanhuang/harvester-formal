@@ -123,17 +123,32 @@ func merge(fails []*Result) *Result {
 	}
 	r := &Result{Kind: fails[0].Kind}
 	var names, reports []string
-	for _, x := range fails {
+	for i, x := range fails {
 		if x.Kind == "error" {
 			r.Kind = "error"
 		}
-		names = append(names, strings.TrimPrefix(strings.TrimPrefix(x.Kind, "invariant "), "static "))
-		reports = append(reports, strings.TrimRight(x.Report, "\n"))
+		name := strings.TrimPrefix(strings.TrimPrefix(x.Kind, "invariant "), "static ")
+		report := strings.TrimRight(x.Report, "\n")
+		if len(fails) > 1 {
+			tag := fmt.Sprintf("[FAIL %d/%d] ", i+1, len(fails))
+			name = tag + name
+			if rest, ok := strings.CutPrefix(report, "[FAIL] "); ok {
+				report = tag + rest
+			} else {
+				report = name + "\n" + report
+			}
+		}
+		names = append(names, name)
+		reports = append(reports, report)
 	}
-	r.Report = strings.Join(reports, "\n\n")
-	if len(fails) > 1 {
-		r.Report = fmt.Sprintf("%d properties failed: %s\n\n", len(fails), strings.Join(names, ", ")) + r.Report
+	if len(fails) == 1 {
+		r.Report = reports[0]
+		return r
 	}
+	// Summary at both ends: CI logs are read from the bottom.
+	summary := fmt.Sprintf("%d properties failed:\n  %s", len(fails), strings.Join(names, "\n  "))
+	rule := "\n\n" + strings.Repeat("=", 72) + "\n"
+	r.Report = summary + rule + strings.Join(reports, rule) + rule + summary
 	return r
 }
 
