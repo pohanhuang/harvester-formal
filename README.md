@@ -78,9 +78,10 @@ internal/installer/analyzer → internal/installer/model → internal/installer/
    (domain: every const compared against `X`, plus `"OTHER"`); anything else →
    bool. `p.c.config.X`, `c.config.X` and `config.X` are one variable.
 4. **Config atoms** (mention `config.`, or an ident from `--fixed`) are state
-   variables chosen once in `Init`: "what kind of install is this". **Input
-   atoms** (everything else) are re-chosen on every step with `\E`: "the user
-   can type anything, retry anything".
+   variables chosen in `Init`: "what kind of install is this". Navigation
+   handlers can additionally update `Mode`, `Role`, `installModeOnly`, and
+   `DataDisk`. **Input atoms** (everything else) are re-chosen on every step
+   with `\E`: "the user can type anything, retry anything".
 5. `check` runs TLC on `Properties.tla` + `MC.cfg` and maps each `E_n` action in
    the trace back to the Go call site.
 
@@ -95,7 +96,8 @@ internal/installer/analyzer → internal/installer/model → internal/installer/
 | `installer.tla` | generated, DO NOT EDIT |
 
 Installer properties: `TypeInvariant`, `JoinNeverCreateOnly`,
-`EventuallyInstall`, and no deadlock (TLC default).
+`WitnessDiskPage`, `InstallOnlyNeverCreateOnly`, `EventuallyInstall`,
+`ConfirmReachesInstall`, and no deadlock (TLC default).
 
 `EventuallyInstall` is checked as an invariant: from every reachable state some
 path still leads to a Terminal panel. That is what `<>Terminal` means under
@@ -105,12 +107,12 @@ Dead ends are left to the deadlock check, so this only flags inescapable loops.
 
 ## Known over-approximations
 
-- Mode is fixed up front; going back to askCreate and switching mode is not modeled.
-- Input atoms are independent per step (no memory of earlier input).
+- Input atoms are independent per step (no memory of earlier input); assignments
+  to the tracked navigation state are preserved.
 - Dynamic targets (`showNext(c, panels...)`) allow any resolved panel.
 - Atoms with identical normalized text are merged even if they mean different things.
 
 ## Current result (installer)
 
-92/92 `showNext` sites reached, 39 panels, 250 edges, 48 atoms (10 fixed),
-~50k distinct states, TLC passes in a few seconds.
+92/92 `showNext` sites reached, 39 panels, 262 edges, with visible-panel and
+mode-switch properties checked by TLC.
