@@ -31,10 +31,10 @@ type group struct {
 
 type view struct {
 	Module, Vars, NavVars, CfgVars, StateVars, Panels, CfgTypeOK, InitQuant string
-	Titles, Labels, Contents                                       string
-	InitCases                                                      []string
-	Actions                                                        []action
-	Groups                                                         []group
+	Titles, Labels, Contents                                                string
+	InitCases                                                               []string
+	Actions                                                                 []action
+	Groups                                                                  []group
 }
 
 // Render returns module.tla for f. Config (Fixed) vars are state

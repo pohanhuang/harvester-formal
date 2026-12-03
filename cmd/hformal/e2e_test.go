@@ -232,3 +232,16 @@ func TestBuiltinComponent(t *testing.T) {
 		t.Errorf("exit %d:\n%s", code, s)
 	}
 }
+
+// Two broken properties in one cfg must both be reported in a single check.
+func TestAllFailingPropertiesListed(t *testing.T) {
+	code, s := analyzeCheck(t, func(s string) string {
+		s = strings.Replace(s, "Choose installation mode", "Pick a mode", 1)
+		return strings.Replace(s, "Installing Harvester", "Installing", 1)
+	})
+	for _, want := range []string{"2 properties failed", "invariant TitleKept", "invariant ContentKept"} {
+		if code != 2 || !strings.Contains(s, want) {
+			t.Errorf("exit %d, missing %q:\n%s", code, want, s)
+		}
+	}
+}

@@ -79,3 +79,26 @@ func TestMissingJar(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestDropInvariant(t *testing.T) {
+	cfg := "SPECIFICATION Spec\nINVARIANTS A B\nINVARIANT C\n"
+	if got := dropInvariant(cfg, "B"); got != "SPECIFICATION Spec\nINVARIANTS A\nINVARIANT C\n" {
+		t.Errorf("drop B: %q", got)
+	}
+	if got := dropInvariant(cfg, "C"); got != "SPECIFICATION Spec\nINVARIANTS A B\n" {
+		t.Errorf("drop C: %q", got)
+	}
+	if got := dropInvariant(cfg, "Z"); got != cfg {
+		t.Errorf("drop absent: %q", got)
+	}
+}
+
+func TestMerge(t *testing.T) {
+	if r := merge(nil); !r.OK {
+		t.Error("no failures must be OK")
+	}
+	r := merge([]*Result{{Kind: "invariant A", Report: "a\n"}, {Kind: "error", Report: "e"}})
+	if r.OK || r.Kind != "error" || !strings.HasPrefix(r.Report, "2 properties failed: A, error") {
+		t.Errorf("%+v", r)
+	}
+}

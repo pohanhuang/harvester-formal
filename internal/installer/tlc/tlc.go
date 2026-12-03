@@ -28,6 +28,7 @@ func DefaultJar() string {
 
 // Run model-checks dir/Properties.tla with dir/MC.cfg, then dir/Nav.cfg if present
 // (properties blind to visiblePanels, checked under VIEW navVars), and optional explain.json.
+// A violated invariant is dropped and the cfg re-run, so every failing property is listed.
 func Run(dir string, f *model.Flow, jar string, options ...Options) (*Result, error) {
 	if _, err := os.Stat(jar); err != nil {
 		return nil, fmt.Errorf("tla2tools.jar not found at %s (set TLA2TOOLS)", jar)
@@ -48,20 +49,89 @@ func Run(dir string, f *model.Flow, jar string, options ...Options) (*Result, er
 		return nil, err
 	}
 	defer os.RemoveAll(meta)
-	var r *Result
+	var fails []*Result
+	seen := map[string]bool{}
+	runs := 0
 	for _, cfg := range []string{"MC.cfg", "Nav.cfg"} {
-		if _, err := os.Stat(filepath.Join(dir, cfg)); cfg != "MC.cfg" && err != nil {
+		b, err := os.ReadFile(filepath.Join(dir, cfg))
+		if err != nil {
+			if cfg == "MC.cfg" {
+				return nil, err
+			}
 			continue
 		}
-		cmd := exec.Command("java", "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
-			"-config", cfg, "-workers", "auto", "-metadir", filepath.Join(meta, cfg), "Properties")
-		cmd.Dir = dir
-		out, _ := cmd.CombinedOutput() // TLC's exit code encodes the violation; Explain reads the text.
-		if r = Explain(string(out), f, opts); !r.OK {
-			break
+		text := string(b)
+		for {
+			runs++
+			path := filepath.Join(meta, fmt.Sprintf("%d-%s", runs, cfg))
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				return nil, err
+			}
+			cmd := exec.Command("java", "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
+				"-config", path, "-workers", "auto", "-metadir", path+".states", "Properties")
+			cmd.Dir = dir
+			out, _ := cmd.CombinedOutput() // TLC's exit code encodes the violation; Explain reads the text.
+			r := Explain(string(out), f, opts)
+			if r.OK {
+				break
+			}
+			if !seen[r.Kind] { // both cfgs may report the same deadlock
+				seen[r.Kind] = true
+				fails = append(fails, r)
+			}
+			name, isInv := strings.CutPrefix(r.Kind, "invariant ")
+			next := dropInvariant(text, name)
+			if !isInv || next == text { // deadlock/error/liveness: dropping invariants cannot help
+				break
+			}
+			text = next
 		}
 	}
-	return r, nil
+	return merge(fails), nil
+}
+
+// dropInvariant removes name from single-line INVARIANT(S) entries of a TLC cfg.
+// shortcut: names on continuation lines are not dropped, so later failures stay hidden; parse the cfg properly if specs start using them.
+func dropInvariant(cfg, name string) string {
+	var out []string
+	for _, line := range strings.Split(cfg, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) > 1 && (fields[0] == "INVARIANT" || fields[0] == "INVARIANTS") {
+			kept := fields[:1:1]
+			for _, n := range fields[1:] {
+				if n != name {
+					kept = append(kept, n)
+				}
+			}
+			if len(kept) == 1 {
+				continue
+			}
+			line = strings.Join(kept, " ")
+		}
+		out = append(out, line)
+	}
+	return strings.Join(out, "\n")
+}
+
+// merge lists every failure; a tool error wins the Kind so callers exit 1.
+func merge(fails []*Result) *Result {
+	if len(fails) == 0 {
+		return &Result{OK: true, Report: "TLC: no error found"}
+	}
+	r := &Result{Kind: fails[0].Kind}
+	var names, reports []string
+	for _, x := range fails {
+		if x.Kind == "error" {
+			r.Kind = "error"
+		}
+		names = append(names, strings.TrimPrefix(x.Kind, "invariant "))
+		reports = append(reports, strings.TrimRight(x.Report, "\n"))
+	}
+	r.Report = strings.Join(reports, "\n\n")
+	if len(fails) > 1 {
+		r.Report = fmt.Sprintf("%d properties failed: %s\n\n", len(fails), strings.Join(names, ", ")) + r.Report
+	}
+	return r
 }
 
 var invRe = regexp.MustCompile(`(?:Invariant (\w+) is violated|invariant of (\w+) is equal to FALSE)`)
