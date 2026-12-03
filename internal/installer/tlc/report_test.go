@@ -70,6 +70,13 @@ func TestReadableReport(t *testing.T) {
 	}
 }
 
+func TestReportMultipleInitialAssignments(t *testing.T) {
+	f := reportFlow()
+	f.Init = append(f.Init, model.Init{Panel: "askRolePanel", Pos: "console.go:99"})
+	r := Explain(witnessTrace, f, Options{SourceDir: "/source/console"})
+	wantAll(t, r, "/source/console/console.go:1 | /source/console/console.go:99 (candidate assignments)")
+}
+
 func TestReportFallbackAndVerbose(t *testing.T) {
 	r := Explain(witnessTrace, reportFlow())
 	wantAll(t, r, "Expected", "WitnessDiskPage must hold", "Why it failed", "evaluated to FALSE", "Counterexample path")

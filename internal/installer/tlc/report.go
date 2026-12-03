@@ -212,7 +212,7 @@ func renderReport(kind string, tr trace, f *model.Flow, opts Options) string {
 	for i, state := range tr.States {
 		panel := statePanel(state)
 		if i == 0 {
-			fmt.Fprintf(&b, "  step %d: start at %s @ %s\n", state.Number, panel, sourcePos(initPos(f, panel), opts.SourceDir))
+			fmt.Fprintf(&b, "  step %d: start at %s @ %s\n", state.Number, panel, initPos(f, panel, opts.SourceDir))
 			continue
 		}
 		previous := tr.States[i-1]
@@ -301,13 +301,21 @@ func guardText(c *model.Cond, f *model.Flow) string {
 	return "(" + strings.Join(parts, separator) + ")"
 }
 
-func initPos(f *model.Flow, panel string) string {
+func initPos(f *model.Flow, panel, dir string) string {
+	var positions []string
 	for _, in := range f.Init {
 		if in.Panel == panel {
-			return in.Pos
+			positions = append(positions, sourcePos(in.Pos, dir))
 		}
 	}
-	return ""
+	if len(positions) == 0 {
+		return sourcePos("", dir)
+	}
+	result := strings.Join(positions, " | ")
+	if len(positions) > 1 {
+		result += " (candidate assignments)"
+	}
+	return result
 }
 
 func panelPos(f *model.Flow, panel string) string {
