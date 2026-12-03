@@ -7,6 +7,9 @@ VARIABLES panel, visiblePanels, alreadyInstalled, config_Automatic, config_Insta
 cfgVars == <<alreadyInstalled, config_Automatic, config_Install_Mode>>
 stateVars == <<visiblePanels>>
 vars == <<panel, visiblePanels, alreadyInstalled, config_Automatic, config_Install_Mode>>
+\* No guard or update reads visiblePanels, so properties that ignore it can
+\* be checked under VIEW navVars (far fewer states, same verdict).
+navVars == <<panel, alreadyInstalled, config_Automatic, config_Install_Mode>>
 
 Panels == {"askCreatePanel", "askRolePanel", "clusterNetworkPanel", "diskPanel", "installPanel", "passwordPanel"}
 

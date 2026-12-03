@@ -30,7 +30,7 @@ type group struct {
 }
 
 type view struct {
-	Module, Vars, CfgVars, StateVars, Panels, CfgTypeOK, InitQuant string
+	Module, Vars, NavVars, CfgVars, StateVars, Panels, CfgTypeOK, InitQuant string
 	Titles, Labels, Contents                                       string
 	InitCases                                                      []string
 	Actions                                                        []action
@@ -49,6 +49,9 @@ func Render(f *model.Flow, module string) ([]byte, error) {
 	}
 	var cfg, state, fixed, types []string
 	for _, v := range f.Vars {
+		if v.Name == "panel" || v.Name == "visiblePanels" { // NavView soundness needs guards blind to visiblePanels
+			return nil, fmt.Errorf("source atom %q collides with a model variable", v.Name)
+		}
 		r.vars[v.Name] = v
 		if !v.Fixed {
 			continue
@@ -67,6 +70,7 @@ func Render(f *model.Flow, module string) ([]byte, error) {
 		Labels:    textMap(f.Labels),
 		Contents:  textMap(f.Contents),
 		Vars:      strings.Join(append([]string{"panel", "visiblePanels"}, fixed...), ", "),
+		NavVars:   strings.Join(append([]string{"panel"}, fixed...), ", "),
 		CfgVars:   strings.Join(cfg, ", "),
 		StateVars: strings.Join(append([]string{"visiblePanels"}, state...), ", "),
 		CfgTypeOK: "TRUE",

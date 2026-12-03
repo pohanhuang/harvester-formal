@@ -7,6 +7,9 @@ VARIABLES {{.Vars}}
 cfgVars == <<{{.CfgVars}}>>
 stateVars == <<{{.StateVars}}>>
 vars == <<{{.Vars}}>>
+\* No guard or update reads visiblePanels, so properties that ignore it can
+\* be checked under VIEW navVars (far fewer states, same verdict).
+navVars == <<{{.NavVars}}>>
 
 Panels == { {{- .Panels -}} }
 

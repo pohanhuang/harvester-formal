@@ -26,7 +26,8 @@ func DefaultJar() string {
 	return filepath.Join(os.Getenv("HOME"), "hack-tla+/tla2tools.jar")
 }
 
-// Run model-checks dir/Properties.tla with dir/MC.cfg and optional explain.json.
+// Run model-checks dir/Properties.tla with dir/MC.cfg, then dir/Nav.cfg if present
+// (properties blind to visiblePanels, checked under VIEW navVars), and optional explain.json.
 func Run(dir string, f *model.Flow, jar string, options ...Options) (*Result, error) {
 	if _, err := os.Stat(jar); err != nil {
 		return nil, fmt.Errorf("tla2tools.jar not found at %s (set TLA2TOOLS)", jar)
@@ -47,11 +48,20 @@ func Run(dir string, f *model.Flow, jar string, options ...Options) (*Result, er
 		return nil, err
 	}
 	defer os.RemoveAll(meta)
-	cmd := exec.Command("java", "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
-		"-config", "MC.cfg", "-workers", "auto", "-metadir", meta, "Properties")
-	cmd.Dir = dir
-	out, _ := cmd.CombinedOutput() // TLC's exit code encodes the violation; Explain reads the text.
-	return Explain(string(out), f, opts), nil
+	var r *Result
+	for _, cfg := range []string{"MC.cfg", "Nav.cfg"} {
+		if _, err := os.Stat(filepath.Join(dir, cfg)); cfg != "MC.cfg" && err != nil {
+			continue
+		}
+		cmd := exec.Command("java", "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
+			"-config", cfg, "-workers", "auto", "-metadir", filepath.Join(meta, cfg), "Properties")
+		cmd.Dir = dir
+		out, _ := cmd.CombinedOutput() // TLC's exit code encodes the violation; Explain reads the text.
+		if r = Explain(string(out), f, opts); !r.OK {
+			break
+		}
+	}
+	return r, nil
 }
 
 var invRe = regexp.MustCompile(`(?:Invariant (\w+) is violated|invariant of (\w+) is equal to FALSE)`)

@@ -197,6 +197,20 @@ func TestTrapViolatesEventuallyInstall(t *testing.T) {
 	}
 }
 
+// Nav.cfg runs after MC.cfg under VIEW navVars and must still report its violations.
+func TestNavCfgViolatesEventuallyInstall(t *testing.T) {
+	src, out := setup(t, func(s string) string {
+		return strings.Replace(s, "return showNext(c, installPanel)", "return showNext(c, passwordPanel)", 1)
+	})
+	os.WriteFile(filepath.Join(out, "hformal.json"), []byte(fixtureConfig), 0o644)
+	os.WriteFile(filepath.Join(out, "MC.cfg"), []byte("SPECIFICATION Spec\nINVARIANTS TypeInvariant\n"), 0o644)
+	os.WriteFile(filepath.Join(out, "Nav.cfg"), []byte("SPECIFICATION Spec\nVIEW navVars\nINVARIANTS EventuallyInstall\n"), 0o644)
+	code, s := hformal(t, "check", out, "--src", filepath.Dir(src))
+	if code != 2 || !strings.Contains(s, "invariant EventuallyInstall") {
+		t.Errorf("exit %d, want EventuallyInstall violation:\n%s", code, s)
+	}
+}
+
 // Changing source text must fail the matching *Kept invariant.
 func TestTextChangeViolates(t *testing.T) {
 	for _, c := range []struct{ from, to, inv string }{
