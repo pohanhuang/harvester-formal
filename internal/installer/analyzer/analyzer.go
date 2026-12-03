@@ -250,8 +250,12 @@ func (a *analyzer) handler(from, trigger string, e ast.Expr, fd *ast.FuncDecl, o
 	for v, p := range owners {
 		views[v] = p
 	}
-	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}, views: views,
-		calls: []model.Call{{Func: fd.Name.Name + "." + trigger + " handler", Pos: a.pos(e.Pos())}}})
+	calls := []model.Call{{Func: fd.Name.Name + "." + trigger + " handler", Pos: a.pos(e.Pos())}}
+	switch e.(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+		calls = append(calls, model.Call{Func: a.reg.str(e), Pos: a.pos(e.Pos())})
+	}
+	a.invoke(e, nil, nil, &ctx{from: from, trigger: trigger, scope: fd, stack: map[ast.Node]bool{}, env: map[string]binding{}, views: views, calls: calls})
 }
 
 // update records assignments to the deliberately small mutable-state surface.

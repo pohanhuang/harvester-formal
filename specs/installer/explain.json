@@ -1,0 +1,47 @@
+{
+  "TypeInvariant": {
+    "expectation": "The focused panel must belong to Panels, and modeled configuration/state values must remain within CfgTypeOK.",
+    "why": "The focused panel or at least one modeled state value is outside its declared domain.",
+    "focus": ["panel", "config_Install_Mode", "config_Install_Role", "config_Install_DataDisk", "installModeOnly"]
+  },
+  "JoinNeverCreateOnly": {
+    "expectation": "In Join mode, the focused panel must not belong to the Create-only panel set.",
+    "why": "The focused panel is Create-only while the modeled installation mode is ModeJoin.",
+    "focus": ["panel", "config_Install_Mode"]
+  },
+  "WitnessDiskPage": {
+    "expectation": "For RoleWitness, if any disk-page fields are visible, their set must be exactly {diskPanel}.",
+    "why": "The visible disk-page field set is not {diskPanel} while the modeled role is RoleWitness.",
+    "focus": ["panel", "config_Install_Role", "visiblePanels"]
+  },
+  "InstallOnlyNeverCreateOnly": {
+    "expectation": "When installModeOnly is true, no Create-only panel may be visible.",
+    "why": "At least one Create-only panel remains visible while installModeOnly is true.",
+    "focus": ["panel", "installModeOnly", "visiblePanels"]
+  },
+  "EventuallyInstall": {
+    "expectation": "A terminal panel or a dead end must remain reachable from each modeled state; dead ends are checked separately by TLC's deadlock check.",
+    "why": "The modeled navigation graph is trapped away from both terminal panels and dead ends in this state.",
+    "focus": ["panel", "config_Install_Mode", "config_Install_Role", "installModeOnly"]
+  },
+  "ConfirmReachesInstall": {
+    "expectation": "When the focused panel is confirmInstallPanel, installPanel must remain reachable in the modeled navigation graph.",
+    "why": "The model reached confirmInstallPanel, but no path to installPanel exists under this state's modeled navigation guards.",
+    "focus": ["panel", "config_Install_Mode", "config_Install_Role", "installModeOnly"]
+  },
+  "TitleKept": {
+    "expectation": "Every expected static panel title must still be present in the analyzed source.",
+    "why": "At least one expected title or its panel mapping is missing from the extracted static text; this may be an intentional UI change requiring a property update.",
+    "focus": ["panel"]
+  },
+  "LabelKept": {
+    "expectation": "Every expected static input label must still be present in the analyzed source.",
+    "why": "At least one expected input label or its panel mapping is missing from the extracted static text; this may be an intentional UI change requiring a property update.",
+    "focus": ["panel"]
+  },
+  "ContentKept": {
+    "expectation": "Every expected static panel-content string must still be present in the analyzed source.",
+    "why": "At least one expected content string or its panel mapping is missing from the extracted static text; this may be an intentional UI change requiring a property update.",
+    "focus": ["panel"]
+  }
+}

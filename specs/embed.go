@@ -4,5 +4,5 @@ package specs
 
 import "embed"
 
-//go:embed installer/Properties.tla installer/MC.cfg installer/hformal.json
+//go:embed installer/Properties.tla installer/MC.cfg installer/hformal.json installer/explain.json
 var FS embed.FS

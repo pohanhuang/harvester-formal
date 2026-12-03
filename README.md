@@ -41,7 +41,7 @@ or `go install ./cmd/hformal` and run `hformal check ...` from anywhere.
 
 ```
 hformal analyze <spec-dir> [--src <source-root>]   # writes flow.json + installer.tla
-hformal check   <spec-dir> [--src <source-root>]   # analyze, then TLC
+hformal check   <spec-dir> [--src <source-root>] [--verbose]   # analyze, then TLC
 ```
 
 `<spec-dir>/hformal.json`:
@@ -92,6 +92,7 @@ internal/installer/analyzer → internal/installer/model → internal/installer/
 | `Properties.tla` | hand-written: Terminal, invariants |
 | `hformal.json` | hand-written: source dir, entry, nav, fixed idents |
 | `MC.cfg` | TLC config |
+| `explain.json` | optional property explanations and relevant state fields |
 | `flow.json` | generated |
 | `installer.tla` | generated, DO NOT EDIT |
 
@@ -105,6 +106,44 @@ per-edge strong fairness (the user eventually takes any forward key that stays
 available). A literal `<>` with 250 `SF` conjuncts is exponential in TLC.
 Dead ends are left to the deadlock check, so this only flags inescapable loops.
 
+## Reading failures
+
+The default report shows **Expected**, **Why it failed**, the **Violation state**,
+and the **Counterexample path**. Each mapped step includes a source call chain
+from the registered handler through helpers to the navigation call, with absolute
+Go source locations. State changes compare adjacent trace states; unrelated input
+atoms are hidden.
+
+A component can provide `explain.json` next to `Properties.tla`:
+
+```json
+{
+  "ConfirmReachesInstall": {
+    "expectation": "At confirmInstallPanel, installPanel must remain reachable.",
+    "why": "The model reached confirmInstallPanel with no remaining path to installPanel.",
+    "focus": ["panel", "config_Install_Mode", "installModeOnly"]
+  }
+}
+```
+
+`expectation` states the property requirement, not a stronger assumed direct UI
+transition. `why` explains the failed condition; actual values come from TLC and
+are printed separately. `focus` selects state fields for the final state and
+changes. Missing descriptions fall back to a generic explanation; invalid JSON,
+unknown metadata fields, or empty expectations are tool errors. Keep metadata in
+sync with property names and semantics. The built-in installer includes it.
+
+**Related outgoing transitions** are statically extracted branches from the
+violation panel, with symbolic guards. They are **not additional executed trace
+steps**, and a guard may not be enabled in the final state. These branches help
+locate suspicious code; they do not establish a unique root cause. Dynamically
+resolved targets are marked over-approximated. Source call chains are not runtime
+stacks, and `OTHER` is an abstract value, not a literal installer setting.
+
+Use `hformal check installer --src <source-root> --verbose` to also print all
+model atoms and the raw TLC output. Tool errors retain their full diagnostics;
+exit codes remain 0 (pass), 1 (tool error), and 2 (property violation).
+
 ## Known over-approximations
 
 - Input atoms are independent per step (no memory of earlier input); assignments
@@ -114,5 +153,6 @@ Dead ends are left to the deadlock check, so this only flags inescapable loops.
 
 ## Current result (installer)
 
-92/92 `showNext` sites reached, 39 panels, 262 edges, with visible-panel and
-mode-switch properties checked by TLC.
+92/92 `showNext` sites reached, 39 panels, 289 provenance-distinct edges, with
+visible-panel and mode-switch properties checked by TLC. Shared navigation sites
+retain separate edges when reached through different source call chains.

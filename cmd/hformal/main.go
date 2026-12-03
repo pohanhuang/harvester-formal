@@ -1,7 +1,7 @@
 // hformal: Go TUI source → TLA+ → TLC.
 //
 //	hformal analyze <spec-dir> [--src <source-root>]   # hformal.json → flow.json + <dir>.tla
-//	hformal check   <spec-dir> [--src <source-root>]   # analyze, then run TLC
+//	hformal check   <spec-dir> [--src <source-root>] [--verbose]   # analyze, then run TLC
 //
 // <spec-dir>/hformal.json: {"dir", "entry", "nav", "fixed"}; dir is relative
 // to --src (default $HFORMAL_SRC, else the current directory).
@@ -25,7 +25,7 @@ import (
 
 const usage = `usage:
   hformal analyze <spec-dir> [--src <source-root>]
-  hformal check   <spec-dir> [--src <source-root>]`
+  hformal check   <spec-dir> [--src <source-root>] [--verbose]`
 
 type config struct {
 	Dir   string   `json:"dir"`
@@ -49,6 +49,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		srcDefault = "."
 	}
 	src := fs.String("src", srcDefault, "source root that hformal.json's dir is relative to (env HFORMAL_SRC)")
+	verbose := fs.Bool("verbose", false, "include raw TLC output and all model atoms on failure")
 	spec, rest := splitPositional(args[1:])
 	if err := fs.Parse(rest); err != nil {
 		return 1
@@ -71,7 +72,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if code != 0 || args[0] == "analyze" {
 		return code
 	}
-	return check(spec, f, stdout, stderr)
+	return check(spec, *src, f, *verbose, stdout, stderr)
 }
 
 // extractBuiltin copies the embedded specs/<name> into a temp dir, so
@@ -172,8 +173,22 @@ func analyze(spec, src string, stdout, stderr io.Writer) (*model.Flow, int) {
 	return f, 0
 }
 
-func check(spec string, f *model.Flow, stdout, stderr io.Writer) int {
-	r, err := tlc.Run(spec, f, tlc.DefaultJar())
+func check(spec, src string, f *model.Flow, verbose bool, stdout, stderr io.Writer) int {
+	c, err := loadConfig(spec)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	dir := c.Dir
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(src, dir)
+	}
+	dir, err = filepath.Abs(dir)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	r, err := tlc.Run(spec, f, tlc.DefaultJar(), tlc.Options{Verbose: verbose, SourceDir: dir})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1

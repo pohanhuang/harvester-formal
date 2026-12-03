@@ -34,11 +34,11 @@
 
 **Interfaces:** Produces `model.Call{Func string, Pos string}` and `model.Edge.Calls []Call`. Handler frame names describe registration; subsequent frames name callees at their call sites. Last frame is the navigation call.
 
-- [ ] Add failing analyzer tests that assert ordered handler/helper/nav frames, two call sites to one helper remaining distinct, closure provenance, and no handler leakage.
-- [ ] Run `go test ./internal/installer/analyzer -run 'TestCallChains' -count=1`; expected FAIL before implementation.
-- [ ] Extend ctx and edge with ordered calls; push/pop around calls; copy on emission; include provenance in edge identity and deterministic ordering. Keep existing recursion protection.
-- [ ] Update the JSON golden; run `CONSOLE_DIR=/tmp/harvester-good/pkg/installer/console go test ./internal/installer/analyzer -count=1`; expected PASS. Check downstream renderer golden for any required deterministic ID update.
-- [ ] Commit `analyzer: retain navigation source call chains`.
+- [x] Add failing analyzer tests that assert ordered handler/helper/nav frames, two call sites to one helper remaining distinct, closure provenance, and no handler leakage.
+- [x] Run `go test ./internal/installer/analyzer -run 'TestCallChains' -count=1`; expected FAIL before implementation.
+- [x] Extend ctx and edge with ordered calls; push/pop around calls; copy on emission; include provenance in edge identity and deterministic ordering. Keep existing recursion protection.
+- [x] Update the JSON golden; run `CONSOLE_DIR=/tmp/harvester-good/pkg/installer/console go test ./internal/installer/analyzer -count=1`; expected PASS. Check downstream renderer golden for any required deterministic ID update.
+- [x] Commit `analyzer: retain navigation source call chains`.
 
 ### Task 2: Parse and explain counterexamples
 
@@ -46,11 +46,11 @@
 
 **Interfaces:** Keeps `Run(dir string, f *model.Flow, jar string)` and `Explain(out string, f *model.Flow)` callers working using an optional variadic `Options`. `Options` contains `Verbose`, `SourceDir`, `Properties map[string]Property`; `Property` contains `Expectation`, `Why`, `Focus`. `Run` loads explain.json if present. `Explain` renders parsed states and model.Call chains.
 
-- [ ] Write failing tests for metadata/fallback, correct initial snapshot/deltas, final focus values including multiline sets, initial violations, unknown actions, loop/stutter, static outgoing edges, source chains and verbose raw evidence.
-- [ ] Run `go test ./internal/installer/tlc -count=1`; expected FAIL before implementation.
-- [ ] Separate classification/process execution from structured parsing and rendering. Keep tool errors raw and success unchanged. Strictly decode optional metadata and validate nonempty expectations. Never derive business intent from source.
-- [ ] Run `go test ./internal/installer/tlc -count=1`; expected PASS. Preserve existing trace/source substrings where compatible and remove tests that incorrectly require all atoms by default.
-- [ ] Commit `tlc: explain property failures and source paths`.
+- [x] Write failing tests for metadata/fallback, correct initial snapshot/deltas, final focus values including multiline sets, initial violations, unknown actions, loop/stutter, static outgoing edges, source chains and verbose raw evidence.
+- [x] Run `go test ./internal/installer/tlc -count=1`; expected FAIL before implementation.
+- [x] Separate classification/process execution from structured parsing and rendering. Keep tool errors raw and success unchanged. Strictly decode optional metadata and validate nonempty expectations. Never derive business intent from source.
+- [x] Run `go test ./internal/installer/tlc -count=1`; expected PASS. Preserve existing trace/source substrings where compatible and remove tests that incorrectly require all atoms by default.
+- [x] Commit `tlc: explain property failures and source paths`.
 
 ### Task 3: Wire CLI, built-in metadata and end-to-end coverage
 
@@ -58,12 +58,12 @@
 
 **Interfaces:** `hformal check <spec-dir> [--src ROOT] [--verbose]`; load existing config to resolve SourceDir, then pass Options to TLC. Built-in extract copies the embedded metadata with existing specs.
 
-- [ ] Write failing e2e tests for metadata expectation/why plus call chain, focused default versus verbose, invalid metadata, missing metadata, and built-in metadata extraction.
-- [ ] Run focused `go test ./cmd/hformal -run 'TestReadable|TestReport|TestBuiltinMetadata' -count=1`; expected FAIL before implementation.
-- [ ] Add verbose flag and source-root propagation; embed installer metadata covering configured invariants; document schema, output, abstraction/static-call caveats. Update workspace and plan checkboxes.
-- [ ] Run focused CLI tests, then `CONSOLE_DIR=/tmp/harvester-good/pkg/installer/console go test ./... -count=1`; expected PASS.
-- [ ] Run good installer db990eb41 and bad installer 495c6a633 against temporary spec copies; expected good 0/no error, bad 2/ConfirmReachesInstall with Expected/Why/path/static evidence.
-- [ ] Review whole change separately, verify generated artifacts match initial worktree contents, commit `cli: expose readable property reports and verbose evidence`.
+- [x] Write failing e2e tests for metadata expectation/why plus call chain, focused default versus verbose, invalid metadata, missing metadata, and built-in metadata extraction.
+- [x] Run focused `go test ./cmd/hformal -run 'TestReadable|TestReport|TestBuiltinMetadata' -count=1`; expected FAIL before implementation.
+- [x] Add verbose flag and source-root propagation; embed installer metadata covering configured invariants; document schema, output, abstraction/static-call caveats. Update workspace and plan checkboxes.
+- [x] Run focused CLI tests, then `CONSOLE_DIR=/tmp/harvester-good/pkg/installer/console go test ./... -count=1`; expected PASS.
+- [x] Run good installer db990eb41 and bad installer 495c6a633 against temporary spec copies; expected good 0/no error, bad 2/ConfirmReachesInstall with Expected/Why/path/static evidence.
+- [x] Review whole change separately, verify generated artifacts match initial worktree contents, commit `cli: expose readable property reports and verbose evidence`.
 
 ## Execution notes
 

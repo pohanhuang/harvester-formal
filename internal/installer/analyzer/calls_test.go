@@ -7,6 +7,34 @@ import (
 	"github.com/harvester/harvester-formal/internal/installer/model"
 )
 
+func TestCallChainsMethodValue(t *testing.T) {
+	dir := writePkg(t, miniHead+`
+func shared(c *Console) error { return showNext(c, bPanel) }
+func (p *Bridge) enter() error { return shared(p.c) }
+func addA(c *Console) error {
+	aV, err := widgets.NewSelect(c.Gui, aPanel, "", nil)
+	aV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: bridge.enter,
+	}
+	c.AddElement(aPanel, aV)
+	return err
+}`)
+	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Edges) != 1 {
+		t.Fatalf("edges = %+v", f.Edges)
+	}
+	var names []string
+	for _, call := range f.Edges[0].Calls {
+		names = append(names, call.Func)
+	}
+	if want := []string{"addA.Enter handler", "bridge.enter", "shared", "showNext"}; !reflect.DeepEqual(names, want) {
+		t.Errorf("calls = %v, want %v", names, want)
+	}
+}
+
 func TestCallChains(t *testing.T) {
 	dir := writePkg(t, miniHead+`
 func shared(c *Console) error { return showNext(c, bPanel) }
