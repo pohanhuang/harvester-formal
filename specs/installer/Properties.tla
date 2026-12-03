@@ -19,6 +19,19 @@ TypeInvariant == panel \in Panels /\ CfgTypeOK
 
 JoinNeverCreateOnly == config_Install_Mode = "ModeJoin" => panel \notin CreateOnly
 
+DiskPagePanels == {"diskPanel", "skipLonghornDefaultDiskPanel",
+                   "dataDiskPanel", "persistentSizePanel"}
+
+\* Witness role can only show its installation disk on the disk page.
+WitnessDiskPage ==
+    config_Install_Role = "RoleWitness" /\
+    visiblePanels \cap DiskPagePanels # {} =>
+        visiblePanels \cap DiskPagePanels = {"diskPanel"}
+
+\* Install-only mode must never retain Create-only panels after navigation.
+InstallOnlyNeverCreateOnly ==
+    installModeOnly => visiblePanels \cap CreateOnly = {}
+
 \* Expected static text, seeded from the current source. Edit when the UI text changes on purpose.
 ExpectedTitle == [p \in {"askCreatePanel", "askInterfacePanel", "askRolePanel", "askVipMethodPanel", "cloudInitPanel", "clusterPodCIDRPanel", "confirmInstallPanel", "dnsServersPanel", "hostnamePanel", "ntpServersPanel", "passwordConfirmPanel", "preflightCheckPanel", "proxyPanel", "serverURLPanel", "sshKeyPanel", "tokenPanel"} |-> CASE p = "askCreatePanel" -> {"Choose installation mode", "Harvester already installed. Choose configuration mode"}
                     [] p = "askInterfacePanel" -> {"Configure network"}
@@ -89,4 +102,7 @@ ContentKept == Kept(ExpectedContent, PanelContent)
 \* Dead ends (no way out at all) are left to TLC's deadlock check, so this
 \* only flags traps: loops the user can never leave.
 EventuallyInstall == \E p \in Reachable : p \in Terminal \/ Succ(p) = {}
+
+\* Confirming the install must still be able to reach installPanel (upgradePanel does not count).
+ConfirmReachesInstall == panel = "confirmInstallPanel" => "installPanel" \in Reachable
 ====

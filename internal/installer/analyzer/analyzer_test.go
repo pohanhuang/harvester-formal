@@ -161,6 +161,7 @@ func addA(c *Console) error {
 			c.config.Install.Mode = selected
 			installModeOnly = false
 			if selected == config.ModeInstall { installModeOnly = true }
+			if selected == config.ModeUpgrade { }
 			switch selected {
 			case config.ModeCreate:
 				c.config.Install.Role = config.RoleDefault
@@ -172,6 +173,18 @@ func addA(c *Console) error {
 		},
 	}
 	c.AddElement(aPanel, aV)
+	return err
+}
+func addB(c *Console) error {
+	bV, err := widgets.NewSelect(c.Gui, bPanel, "", nil)
+	bV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: func(_ *gocui.Gui, _ *gocui.View) error {
+			selected, _ := bV.GetData()
+			c.config.Install.Role = selected
+			return showNext(c, aPanel)
+		},
+	}
+	c.AddElement(bPanel, bV)
 	return err
 }`)
 	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
@@ -211,6 +224,51 @@ func addA(c *Console) error {
 			t.Errorf("Close = %v, missing %s", join.Close, want)
 		}
 	}
+	mode := f.VarByName("config_Install_Mode")
+	if mode == nil || !contains(mode.Domain, "ModeUpgrade") {
+		t.Errorf("Mode domain = %#v, missing value assigned from selected", mode)
+	}
+	role := f.VarByName("config_Install_Role")
+	if role == nil || contains(role.Domain, "ModeUpgrade") {
+		t.Errorf("Role domain = %#v, must not inherit unrelated mode values", role)
+	}
+}
+
+func TestDiskStatePanelsExcludeWitness(t *testing.T) {
+	dir := writePkg(t, miniHead+`
+func addA(c *Console) error {
+	aV, err := widgets.NewSelect(c.Gui, aPanel, "", nil)
+	aV.KeyBindings = map[gocui.Key]func(*gocui.Gui, *gocui.View) error{
+		gocui.KeyEnter: func(_ *gocui.Gui, _ *gocui.View) error {
+			if slices.Contains(state.panels, bPanel) { return showNext(c, bPanel) }
+			return nil
+		},
+	}
+	c.AddElement(aPanel, aV)
+	return err
+}`)
+	f, err := Analyze(dir, Options{Entry: "layoutInstall", Nav: "showNext"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Edges) != 1 || !hasNotWitness(f.Edges[0].Cond) {
+		t.Errorf("edge condition = %#v, want state.panels navigation to exclude Witness", f.Edges)
+	}
+}
+
+func hasNotWitness(c *model.Cond) bool {
+	if c == nil {
+		return false
+	}
+	if c.Op == "not" && len(c.Args) == 1 && c.Args[0].Var == "config_Install_Role" && c.Args[0].Val == "RoleWitness" {
+		return true
+	}
+	for _, arg := range c.Args {
+		if hasNotWitness(arg) {
+			return true
+		}
+	}
+	return false
 }
 
 func contains(ss []string, want string) bool {

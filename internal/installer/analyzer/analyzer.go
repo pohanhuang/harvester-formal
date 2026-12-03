@@ -271,10 +271,10 @@ func (a *analyzer) update(lhs, rhs ast.Expr, cond *model.Cond, cx *ctx) {
 	if cond.Op == "true" {
 		cond = nil
 	}
-	cx.updates = append(cx.updates, model.Update{Var: v.Name, Val: a.updateValue(rhs, v), Cond: cond})
+	cx.updates = append(cx.updates, model.Update{Var: v.Name, Val: a.updateValue(rhs, v, cx.scope), Cond: cond})
 }
 
-func (a *analyzer) updateValue(rhs ast.Expr, target *model.Var) string {
+func (a *analyzer) updateValue(rhs ast.Expr, target *model.Var, scope *ast.FuncDecl) string {
 	if id, ok := rhs.(*ast.Ident); ok {
 		switch id.Name {
 		case "true":
@@ -298,11 +298,54 @@ func (a *analyzer) updateValue(rhs ast.Expr, target *model.Var) string {
 		return value
 	}
 	input := a.reg.get(target.Kind, norm(a.reg.str(rhs)), false)
+	a.addInputDomain(rhs, scope, target)
 	if a.inputTargets[input.Name] == nil {
 		a.inputTargets[input.Name] = map[string]bool{}
 	}
 	a.inputTargets[input.Name][target.Name] = true
 	return input.Name
+}
+
+// addInputDomain adds enum values compared with an input in this handler's
+// enclosing function. Inputs named selected occur in several handlers, so
+// their global domain must not leak unrelated values into each target state.
+func (a *analyzer) addInputDomain(input ast.Expr, scope *ast.FuncDecl, target *model.Var) {
+	id, ok := input.(*ast.Ident)
+	if !ok || scope == nil {
+		return
+	}
+	matches := func(e ast.Expr) bool {
+		other, ok := e.(*ast.Ident)
+		return ok && other.Name == id.Name
+	}
+	add := func(e ast.Expr) {
+		if a.reg.isConst(e) {
+			a.reg.domain[target.Name][strings.TrimPrefix(norm(a.reg.str(e)), "config.")] = true
+		}
+	}
+	ast.Inspect(scope.Body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.BinaryExpr:
+			if n.Op == token.EQL || n.Op == token.NEQ {
+				if matches(n.X) {
+					add(n.Y)
+				}
+				if matches(n.Y) {
+					add(n.X)
+				}
+			}
+		case *ast.SwitchStmt:
+			if !matches(n.Tag) {
+				return true
+			}
+			for _, stmt := range n.Body.List {
+				for _, value := range stmt.(*ast.CaseClause).List {
+					add(value)
+				}
+			}
+		}
+		return true
+	})
 }
 
 // invoke walks the body of a handler expression as if it were called with args.
@@ -387,6 +430,11 @@ func (a *analyzer) walkStmt(s ast.Stmt, conds []*model.Cond, cx *ctx) {
 			a.walkStmt(s.Init, conds, cx)
 		}
 		c := a.reg.cond(s.Cond)
+		if diskStatePanelCondition(s.Cond) {
+			role := a.reg.get("enum", "config.Install.Role", true)
+			a.reg.domain[role.Name]["RoleWitness"] = true
+			c = and(c, not(&model.Cond{Op: "var", Var: role.Name, Val: "RoleWitness"}))
+		}
 		a.walkBlock(s.Body.List, with(conds, c), cx)
 		if s.Else != nil {
 			a.walkStmt(s.Else, with(conds, not(c)), cx)
@@ -816,6 +864,22 @@ func callName(c *ast.CallExpr) (string, bool) {
 		return f.Sel.Name, true
 	}
 	return "", false
+}
+
+// diskStatePanelCondition recognizes the state.panels guard produced by
+// diskPageState. Witness state returns only diskPanel, so any other member is
+// unreachable for Witness even though the AST cannot resolve the slice.
+func diskStatePanelCondition(e ast.Expr) bool {
+	call, ok := e.(*ast.CallExpr)
+	if !ok || len(call.Args) != 2 {
+		return false
+	}
+	name, _ := callName(call)
+	if name != "Contains" {
+		return false
+	}
+	sel, ok := call.Args[0].(*ast.SelectorExpr)
+	return ok && lastName(sel.X) == "state" && sel.Sel.Name == "panels"
 }
 
 func lastName(e ast.Expr) string {

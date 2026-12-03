@@ -11,6 +11,7 @@ import (
 
 	"github.com/harvester/harvester-formal/internal/installer/analyzer"
 	"github.com/harvester/harvester-formal/internal/installer/model"
+	"github.com/harvester/harvester-formal/internal/installer/tlc"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -87,6 +88,7 @@ func TestRendersStateUpdatesAndVisiblePanels(t *testing.T) {
 				{Var: "config_Install_Mode", Val: "selected"},
 				{Var: "installModeOnly", Val: "FALSE"},
 				{Var: "installModeOnly", Val: "TRUE", Cond: &model.Cond{Op: "var", Var: "selected", Val: "ModeInstall"}},
+				{Var: "config_Install_Role", Val: "RoleDefault", Cond: &model.Cond{Op: "var", Var: "selected", Val: "ModeInstall"}},
 				{Var: "config_Install_Role", Val: "RoleDefault", Cond: &model.Cond{Op: "var", Var: "selected", Val: "ModeCreate"}},
 			},
 			Show: []string{"askRolePanel"}, Close: []string{"askCreatePanel"},
@@ -101,9 +103,9 @@ func TestRendersStateUpdatesAndVisiblePanels(t *testing.T) {
 		"VARIABLES panel, visiblePanels, config_Install_Mode, config_Install_Role, installModeOnly",
 		"stateVars == <<visiblePanels, config_Install_Mode, config_Install_Role, installModeOnly>>",
 		`/\ \E selected \in`,
-		`config_Install_Mode' = selected`,
-		`installModeOnly' = IF selected = "ModeInstall" THEN TRUE ELSE FALSE`,
-		`config_Install_Role' = IF selected = "ModeCreate" THEN "RoleDefault" ELSE config_Install_Role`,
+		`config_Install_Mode' = (IF selected \in {"ModeCreate", "ModeInstall", "ModeJoin", "OTHER"} THEN selected ELSE "OTHER")`,
+		`installModeOnly' = (IF selected = "ModeInstall" THEN TRUE ELSE FALSE)`,
+		`config_Install_Role' = (IF selected = "ModeCreate" THEN "RoleDefault" ELSE (IF selected = "ModeInstall" THEN "RoleDefault" ELSE config_Install_Role))`,
 		`visiblePanels' = (visiblePanels \cup {"askRolePanel"}) \ {"askCreatePanel"}`,
 		"UNCHANGED <<>>",
 	} {
@@ -113,6 +115,31 @@ func TestRendersStateUpdatesAndVisiblePanels(t *testing.T) {
 	}
 	if strings.Contains(strings.Split(s, "\n")[3], "selected") {
 		t.Errorf("input selected must not be a TLA+ state variable:\n%s", s)
+	}
+	if _, err := os.Stat(jar()); err != nil {
+		t.Skip("tla2tools.jar not found")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "installer.tla"), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("java", "-cp", jar(), "tla2sany.SANY", "installer.tla")
+	cmd.Dir = dir
+	if got, _ := cmd.CombinedOutput(); strings.Contains(strings.ToLower(string(got)), "error") {
+		t.Fatalf("state-update TLA+ must parse:\n%s", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Properties.tla"), []byte("---- MODULE Properties ----\nEXTENDS installer\nSpec == Init /\\ [][Next]_vars\n====\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "MC.cfg"), []byte("SPECIFICATION Spec\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := tlc.Run(dir, f, jar())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Kind == "error" {
+		t.Fatalf("state-update TLA+ must evaluate:\n%s", res.Report)
 	}
 }
 

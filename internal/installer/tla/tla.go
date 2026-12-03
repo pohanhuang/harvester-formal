@@ -114,7 +114,7 @@ func Render(f *model.Flow, module string) ([]byte, error) {
 			conds = append(conds, u.Cond)
 			value := r.updateValue(u)
 			if u.Cond != nil {
-				value = "IF " + r.condWithValues(u.Cond, values) + " THEN " + value + " ELSE " + values[u.Var]
+				value = "(IF " + r.condWithValues(u.Cond, values) + " THEN " + value + " ELSE " + values[u.Var] + ")"
 			}
 			values[u.Var] = value
 		}
@@ -220,7 +220,13 @@ func (r renderer) condWithValues(c *model.Cond, values map[string]string) string
 }
 
 func (r renderer) updateValue(u model.Update) string {
-	if u.Val == "TRUE" || u.Val == "FALSE" || r.vars[u.Val].Name != "" {
+	if u.Val == "TRUE" || u.Val == "FALSE" {
+		return u.Val
+	}
+	if input := r.vars[u.Val]; input.Name != "" {
+		if target := r.vars[u.Var]; !input.Fixed && target.Kind == "enum" {
+			return "(IF " + u.Val + ` \in ` + domain(target) + " THEN " + u.Val + ` ELSE "OTHER")`
+		}
 		return u.Val
 	}
 	return fmt.Sprintf("%q", u.Val)
